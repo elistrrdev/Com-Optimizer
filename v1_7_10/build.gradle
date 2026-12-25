@@ -1,0 +1,43 @@
+configurations {
+    shade {
+        transitive = false
+    }
+    compileClasspath.extendsFrom(shade)
+}
+
+dependencies {
+    implementation project(':common')
+    compileOnly "net.minecraft:launchwrapper:${rootProject.property('launchwrapperVersion')}"
+    compileOnly "org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209"
+    shade "org.spongepowered:mixin:${rootProject.property('mixinVersion')}"
+    shade "org.ow2.asm:asm-all:${rootProject.property('asmVersion')}"
+}
+
+jar {
+    archiveBaseName.set('Com-Optimizer')
+    archiveVersion.set('1.7.10')
+    archiveClassifier.set('')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(project(':common').sourceSets.main.output)
+    from {
+        configurations.shade.collect { it.isDirectory() ? it : zipTree(it) }
+    } {
+        exclude 'META-INF/MANIFEST.MF'
+        exclude 'META-INF/*.SF'
+        exclude 'META-INF/*.DSA'
+        exclude 'META-INF/*.RSA'
+    }
+
+    manifest {
+        attributes(
+            'Implementation-Title': 'Com-Optimizer',
+            'Implementation-Version': "${rootProject.property('modVersion')}",
+            'Implementation-Vendor': 'elistrrdev',
+            'Com-Minecraft-Version': '1.7.10',
+            'TweakClass': 'dev.elistrr.optimizer.v1_7_10.OptimizerTweaker',
+            'TweakOrder': '1',
+            'MixinConfigs': 'mixins.com.optimizer.1_7_10.json'
+        )
+    }
+}
