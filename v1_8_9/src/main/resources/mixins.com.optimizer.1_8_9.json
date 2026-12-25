@@ -4,6 +4,19 @@
   "package": "dev.elistrr.optimizer.v1_8_9.mixin",
   "compatibilityLevel": "JAVA_8",
   "mixins": [],
-  "client": [],
+  "client": [
+    "MinecraftMixin",
+    "MathHelperMixin",
+    "RenderGlobalMixin",
+    "EntityRendererMixin",
+    "TileEntityRendererDispatcherMixin",
+    "RenderManagerMixin",
+    "RenderMixin",
+    "LayerCapeMixin",
+    "TextureMapMixin",
+    "GuiIngameMixin",
+    "WorldMixin",
+    "GuiVideoSettingsMixin"
+  ],
   "server": []
 }
