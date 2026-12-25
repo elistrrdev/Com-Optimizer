@@ -117,9 +117,11 @@ public final class OptimizerConfig {
 
     public void init(File gameDir) {
         if (gameDir == null) {
+            OptimizerDebug.log("config init skipped: null gameDir");
             return;
         }
         this.configFile = new File(gameDir, FILE_NAME);
+        OptimizerDebug.log("config init path=" + this.configFile.getAbsolutePath() + " exists=" + this.configFile.isFile());
         load();
     }
 
@@ -239,6 +241,7 @@ public final class OptimizerConfig {
 
     public void save() {
         if (configFile == null) {
+            OptimizerDebug.log("config save skipped: null configFile");
             return;
         }
         Properties p = new Properties();

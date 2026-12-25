@@ -3,6 +3,7 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,36 +14,136 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 @Mixin(targets = "ave", remap = false)
 public abstract class MinecraftMixin {
-    private static boolean optInitDone = false;
+    private static boolean optFieldsInit = false;
+    private static boolean optConfigInit = false;
+    private static boolean optPerspectiveWasDown = false;
+    private static long optLastTickMs = 0L;
+    private static long optLastSpikeLogMs = 0L;
     private static Field fWorld;
     private static Field fScreen;
     private static Field fGameDir;
+    private static Field fGs;
+    private static Field fPerspectiveKey;
+    private static Field fSneakKey;
+    private static Field fThirdPerson;
+    private static Field fEntityRenderer;
+    private static Method mKeyCode;
+    private static Method mIsPressed;
+    private static Method mIsKeyDown;
+    private static Method mGetRenderView;
+    private static Method mLoadEntityShader;
 
     private static void ensureFields() throws Exception {
-        if (optInitDone) {
+        if (optFieldsInit) {
             return;
         }
         Class<?> mcCls = Class.forName("ave");
+        Class<?> gsCls = Class.forName("avh");
+        Class<?> kbCls = Class.forName("avb");
+        Class<?> erCls = Class.forName("bfk");
+        Class<?> entCls = Class.forName("pk");
         fWorld = mcCls.getField("f");
         fScreen = mcCls.getField("m");
         fGameDir = mcCls.getField("v");
-        optInitDone = true;
+        fGs = mcCls.getField("t");
+        fPerspectiveKey = gsCls.getField("ao");
+        fSneakKey = gsCls.getField("ad");
+        fThirdPerson = gsCls.getField("aB");
+        fEntityRenderer = mcCls.getField("o");
+        mKeyCode = kbCls.getMethod("i");
+        mIsPressed = kbCls.getMethod("f");
+        mIsKeyDown = kbCls.getMethod("d");
+        mGetRenderView = mcCls.getMethod("ac");
+        mLoadEntityShader = erCls.getMethod("a", entCls);
+        optFieldsInit = true;
+    }
+
+    @Inject(
+        method = "s()V",
+        at = @At(value = "INVOKE", target = "Lavb;f()Z", ordinal = 0, shift = At.Shift.BEFORE),
+        remap = false
+    )
+    private void optDrainVanillaPerspective(CallbackInfo ci) {
+        try {
+            ensureFields();
+            Object gs = fGs.get(this);
+            Object kb = fPerspectiveKey.get(gs);
+            int code = ((Integer) mKeyCode.invoke(kb)).intValue();
+            if (code >= -100 && code < 0) {
+                int drained = 0;
+                while (((Boolean) mIsPressed.invoke(kb)).booleanValue()) {
+                    drained++;
+                }
+                if (drained > 0) {
+                    boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
+                    OptimizerDebug.log("1.8.9 perspective drained=" + drained + " code=" + code + " sneak=" + sneak);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Inject(method = "s()V", at = @At("HEAD"), remap = false)
     private void optInitTick(CallbackInfo ci) {
-        if (!optInitDone) {
-            try {
-                ensureFields();
+        try {
+            ensureFields();
+            if (!optConfigInit) {
+                optConfigInit = true;
                 File dir = (File) fGameDir.get(this);
                 OptimizerConfig.get().init(dir);
                 OptimizerDebug.log("1.8.9 OptimizerConfig initialized dir=" + dir);
-            } catch (Throwable ex) {
-                OptimizerDebug.log("1.8.9 init error: " + ex);
             }
+            long now = System.currentTimeMillis();
+            if (optLastTickMs != 0L && fWorld.get(this) != null && fScreen.get(this) == null) {
+                long gap = now - optLastTickMs;
+                if (gap > 60L && now - optLastSpikeLogMs > 1000L) {
+                    optLastSpikeLogMs = now;
+                    OptimizerDebug.log("1.8.9 tickGap=" + gap + "ms");
+                }
+            }
+            optLastTickMs = now;
+
+            if (fWorld.get(this) == null || fScreen.get(this) != null) {
+                optPerspectiveWasDown = false;
+                return;
+            }
+            Object gs = fGs.get(this);
+            Object kb = fPerspectiveKey.get(gs);
+            int code = ((Integer) mKeyCode.invoke(kb)).intValue();
+            if (code >= -100 && code < 0) {
+                while (((Boolean) mIsPressed.invoke(kb)).booleanValue()) {
+                }
+                int mouseBtn = code + 100;
+                int btnCount = Mouse.getButtonCount();
+                boolean down = mouseBtn >= 0 && mouseBtn < btnCount && Mouse.isButtonDown(mouseBtn);
+                boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
+                if (down != optPerspectiveWasDown) {
+                    OptimizerDebug.log("1.8.9 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " sneak=" + sneak);
+                }
+                if (down && !optPerspectiveWasDown) {
+                    int view = fThirdPerson.getInt(gs) + 1;
+                    if (view > 2) {
+                        view = 0;
+                    }
+                    fThirdPerson.setInt(gs, view);
+                    Object er = fEntityRenderer.get(this);
+                    if (view == 0) {
+                        mLoadEntityShader.invoke(er, mGetRenderView.invoke(this));
+                    } else if (view == 1) {
+                        mLoadEntityShader.invoke(er, new Object[]{null});
+                    }
+                    OptimizerDebug.log("1.8.9 perspective toggled -> " + view + " sneak=" + sneak);
+                }
+                optPerspectiveWasDown = down;
+            } else {
+                optPerspectiveWasDown = false;
+            }
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 tick error: " + ex);
         }
     }
 

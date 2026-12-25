@@ -16,6 +16,7 @@
     "GuiIngameMixin",
     "WorldMixin",
     "EntityPlayerSPMixin",
+    "AbstractClientPlayerMixin",
     "GuiVideoSettingsMixin"
   ],
   "server": []

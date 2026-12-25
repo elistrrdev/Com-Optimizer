@@ -2,19 +2,119 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
+import dev.elistrr.optimizer.OptimizerDebug;
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.lang.reflect.Method;
+
 @Mixin(targets = "bfr", remap = false)
 public abstract class RenderGlobalMixin {
-    @Inject(method = "a(FI)V", at = @At("HEAD"), cancellable = true, remap = false)
-    private void optRenderSky(float partialTicks, int pass, CallbackInfo ci) {
-        if (!OptimizerConfig.get().sky) {
-            ci.cancel();
+    private static boolean optLeavesInit = false;
+    private static Object optLeaves1;
+    private static Object optLeaves2;
+    private static Method mSetLeavesFancy;
+
+    private static void applyTreesMode() {
+        int mode = OptimizerConfig.get().treesMode;
+        if (mode == 0) {
+            return;
         }
+        try {
+            if (!optLeavesInit) {
+                optLeavesInit = true;
+                Class<?> blocks = Class.forName("afi");
+                Class<?> leavesCls = Class.forName("ahs");
+                optLeaves1 = blocks.getField("t").get(null);
+                optLeaves2 = blocks.getField("u").get(null);
+                mSetLeavesFancy = leavesCls.getMethod("b", boolean.class);
+            }
+            boolean fancy = mode == 2;
+            mSetLeavesFancy.invoke(optLeaves1, Boolean.valueOf(fancy));
+            mSetLeavesFancy.invoke(optLeaves2, Boolean.valueOf(fancy));
+            OptimizerDebug.log("1.8.9 trees applied mode=" + mode + " fancy=" + fancy);
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 trees error: " + ex);
+        }
+    }
+
+    @Inject(method = "a()V", at = @At("RETURN"), remap = false)
+    private void optLoadRenderersPost(CallbackInfo ci) {
+        applyTreesMode();
+    }
+
+    @Inject(method = "a(FI)V", at = @At("HEAD"), remap = false)
+    private void optSkyHead(float partialTicks, int pass, CallbackInfo ci) {
+        if (!OptimizerConfig.get().sky) {
+            GL11.glColorMask(false, false, false, false);
+        }
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbmj;a(Ljy;)V", ordinal = 0, shift = At.Shift.BEFORE),
+        remap = false
+    )
+    private void optSunPre(float partialTicks, int pass, CallbackInfo ci) {
+        boolean show = OptimizerConfig.get().sunAndMoon;
+        GL11.glColorMask(show, show, show, show);
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbfx;b()V", ordinal = 1, shift = At.Shift.AFTER),
+        remap = false
+    )
+    private void optSunPost(float partialTicks, int pass, CallbackInfo ci) {
+        GL11.glColorMask(true, true, true, true);
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbmj;a(Ljy;)V", ordinal = 1, shift = At.Shift.BEFORE),
+        remap = false
+    )
+    private void optMoonPre(float partialTicks, int pass, CallbackInfo ci) {
+        boolean show = OptimizerConfig.get().sunAndMoon;
+        GL11.glColorMask(show, show, show, show);
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbfx;b()V", ordinal = 2, shift = At.Shift.AFTER),
+        remap = false
+    )
+    private void optMoonPost(float partialTicks, int pass, CallbackInfo ci) {
+        GL11.glColorMask(true, true, true, true);
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbfl;c(FFFF)V", ordinal = 1, shift = At.Shift.BEFORE),
+        remap = false
+    )
+    private void optStarsPre(float partialTicks, int pass, CallbackInfo ci) {
+        boolean show = OptimizerConfig.get().stars;
+        GL11.glColorMask(show, show, show, show);
+    }
+
+    @Inject(
+        method = "a(FI)V",
+        at = @At(value = "INVOKE", target = "Lbfl;c(FFFF)V", ordinal = 2, shift = At.Shift.AFTER),
+        remap = false
+    )
+    private void optStarsPost(float partialTicks, int pass, CallbackInfo ci) {
+        boolean show = OptimizerConfig.get().sky;
+        GL11.glColorMask(show, show, show, show);
+    }
+
+    @Inject(method = "a(FI)V", at = @At("RETURN"), remap = false)
+    private void optSkyReturn(float partialTicks, int pass, CallbackInfo ci) {
+        GL11.glColorMask(true, true, true, true);
     }
 
     @Inject(method = "b(FI)V", at = @At("HEAD"), cancellable = true, remap = false)

@@ -1,7 +1,6 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
-import dev.elistrr.optimizer.OptimizerDebug;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -21,8 +20,8 @@ public abstract class RenderManagerMixin {
     private static Field fEntZ;
     private static Field fTicks;
     private static Field fPlayer;
-    private static long lastStatMs = 0L;
-    private static int culledCount = 0;
+    private static long lastDistRefreshMs = 0L;
+    private static double cachedMaxDistSq = 48.0 * 48.0;
 
     private static void ensureInit() throws Exception {
         if (optInit) {
@@ -51,22 +50,19 @@ public abstract class RenderManagerMixin {
             if (entity == fPlayer.get(this) || fTicks.getInt(entity) <= 0) {
                 return;
             }
+            long now = System.currentTimeMillis();
+            if (now - lastDistRefreshMs > 500L) {
+                lastDistRefreshMs = now;
+                double d = ComModBridge.entityDistance();
+                cachedMaxDistSq = d * d;
+            }
             double dx = fEntX.getDouble(entity) - fCamX.getDouble(this);
             double dy = fEntY.getDouble(entity) - fCamY.getDouble(this);
             double dz = fEntZ.getDouble(entity) - fCamZ.getDouble(this);
-            double maxDist = ComModBridge.entityDistance();
-            if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
-                culledCount++;
+            if (dx * dx + dy * dy + dz * dz > cachedMaxDistSq) {
                 cir.setReturnValue(Boolean.FALSE);
             }
-            long now = System.currentTimeMillis();
-            if (now - lastStatMs > 5000L) {
-                lastStatMs = now;
-                OptimizerDebug.log("1.7.10 entityCull culled=" + culledCount + " maxDist=" + (int) maxDist);
-                culledCount = 0;
-            }
-        } catch (Throwable ex) {
-            OptimizerDebug.log("1.7.10 entityCull error: " + ex);
+        } catch (Throwable ignored) {
         }
     }
 }

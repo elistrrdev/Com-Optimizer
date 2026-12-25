@@ -4,6 +4,7 @@ import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.VideoPage;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -75,6 +76,7 @@ public abstract class GuiVideoSettingsMixin {
     private static Field fBtnEnabled;
     private static Field fRd;
     private static Field fMaxFps;
+    private static Field fVsync;
     private static Field fAo;
     private static Field fGamma;
     private static Field fGuiScale;
@@ -162,6 +164,7 @@ public abstract class GuiVideoSettingsMixin {
 
         fRd = avh.getField("c");
         fMaxFps = avh.getField("g");
+        fVsync = avh.getField("t");
         fAo = avh.getField("j");
         fGamma = avh.getField("aJ");
         fGuiScale = avh.getField("aL");
@@ -224,7 +227,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(1, 0, 0, bw, bh, "Graphics: " + (fFancy.getBoolean(gs) ? "Fancy" : "Fast"));
                 addGridBtn(2, 1, 0, bw, bh, renderDistLabel(fRd.getInt(gs)));
                 addGridBtn(3, 0, 1, bw, bh, "Smooth Lighting: " + aoLabel(fAo.getInt(gs)));
-                addGridBtn(4, 1, 1, bw, bh, maxFpsLabel(fMaxFps.getInt(gs)));
+                addGridBtn(4, 1, 1, bw, bh, maxFpsLabel(fMaxFps.getInt(gs), fVsync.getBoolean(gs)));
                 addGridBtn(5, 0, 2, bw, bh, "Smooth Lighting Level: " + (cfg.smoothLightingLevel <= 0.01f ? "OFF" : Math.round(cfg.smoothLightingLevel * 100.0f) + "%"));
                 addGridBtn(6, 1, 2, bw, bh, "View Bobbing: " + onOff(fBob.getBoolean(gs)));
                 addGridBtn(7, 0, 3, bw, bh, "GUI Scale: " + guiScaleLabel(fGuiScale.getInt(gs)));
@@ -331,8 +334,8 @@ public abstract class GuiVideoSettingsMixin {
             } else if (optPage == VideoPage.SHADERS) {
                 scanShaderPacks();
                 optGpuInfo = "OpenGL: " + GL11.glGetString(GL11.GL_VERSION) + ", " + GL11.glGetString(GL11.GL_VENDOR) + ", " + GL11.glGetString(GL11.GL_RENDERER);
-                int rx = sw - 118;
-                int rw = 108;
+                int rw = 128;
+                int rx = sw - rw - 10;
                 addBtn(110, rx, 28, rw, 18, "Antialiasing: " + (cfg.shaderAntialiasing == 0 ? "OFF" : cfg.shaderAntialiasing + "x"), true);
                 addBtn(111, rx, 48, rw, 18, "Normal Map: " + onOff(cfg.shaderNormalMap), true);
                 addBtn(112, rx, 68, rw, 18, "Specular Map: " + onOff(cfg.shaderSpecularMap), true);
@@ -343,7 +346,7 @@ public abstract class GuiVideoSettingsMixin {
                 addBtn(117, rx, 168, rw, 18, "Old Lighting: " + mode3(cfg.shaderOldLighting, "Default", "OFF", "ON"), true);
                 addBtn(BTN_SHADER_FOLDER, sw / 2 - 180, sh - 28, 120, 20, "Shaders Folder", true);
                 addBtn(BTN_DONE, sw / 2 - 45, sh - 28, 120, 20, "Done", true);
-                addBtn(BTN_SHADER_OPTS, sw - 118, sh - 28, 108, 20, "Shader Options...", false);
+                addBtn(BTN_SHADER_OPTS, rx, sh - 28, rw, 20, "Shader Options...", false);
             }
         } catch (Throwable ex) {
             OptimizerDebug.log("1.8.9 rebuildButtons error: " + ex);
@@ -565,6 +568,7 @@ public abstract class GuiVideoSettingsMixin {
                 case 8: fVbo.setBoolean(gs, !fVbo.getBoolean(gs)); break;
                 case 10:
                     fAltBlocks.setBoolean(gs, !fAltBlocks.getBoolean(gs));
+                    cfg.alternateBlocks = fAltBlocks.getBoolean(gs);
                     reloadWorldRenderers();
                     break;
                 case 11: cfg.dynamicLights = (cfg.dynamicLights + 1) % 3; break;
@@ -680,6 +684,7 @@ public abstract class GuiVideoSettingsMixin {
                 default: break;
             }
             cfg.save();
+            mSaveOptions.invoke(gs);
             rebuildButtons();
         } catch (Throwable ex) {
             OptimizerDebug.log("1.8.9 action error: " + ex);
@@ -696,7 +701,7 @@ public abstract class GuiVideoSettingsMixin {
                 int sw = fWidth.getInt(this);
                 int sh = fHeight.getInt(this);
                 int lx = 10;
-                int lw = sw - 138;
+                int lw = sw - 158;
                 int ly = 28;
                 int lh = sh - 70;
                 if (mx >= lx && mx <= lx + lw && my >= ly && my <= ly + lh) {
@@ -785,7 +790,7 @@ public abstract class GuiVideoSettingsMixin {
 
             if (optPage == VideoPage.SHADERS) {
                 int lx = 10;
-                int lw = sw - 138;
+                int lw = sw - 158;
                 int ly = 28;
                 int lh = sh - 70;
                 mDrawRect.invoke(null, Integer.valueOf(lx), Integer.valueOf(ly), Integer.valueOf(lx + lw), Integer.valueOf(ly + lh), Integer.valueOf(0xAA000000));
@@ -852,7 +857,7 @@ public abstract class GuiVideoSettingsMixin {
         Object gs = getGs();
         OptimizerConfig cfg = OptimizerConfig.get();
         if (id == 2) return clamp((fRd.getInt(gs) - 2) / 30.0f);
-        if (id == 4) return clamp((fMaxFps.getInt(gs) - 10) / 250.0f);
+        if (id == 4) return fVsync.getBoolean(gs) ? 0.0f : clamp(fMaxFps.getInt(gs) / 260.0f);
         if (id == 5) return clamp(cfg.smoothLightingLevel);
         if (id == 9) return clamp(fGamma.getFloat(gs));
         if (id == 21) return clamp(cfg.cloudHeight);
@@ -869,8 +874,16 @@ public abstract class GuiVideoSettingsMixin {
         if (id == 2) {
             fRd.setInt(gs, 2 + Math.round(norm * 30.0f));
         } else if (id == 4) {
-            int val = 10 + Math.round(norm * 25.0f) * 10;
-            fMaxFps.setInt(gs, val);
+            int step = Math.round(norm * 26.0f) * 10;
+            if (step <= 0) {
+                fVsync.setBoolean(gs, true);
+                fMaxFps.setInt(gs, 260);
+                Display.setVSyncEnabled(true);
+            } else {
+                fVsync.setBoolean(gs, false);
+                fMaxFps.setInt(gs, step);
+                Display.setVSyncEnabled(false);
+            }
         } else if (id == 5) {
             cfg.smoothLightingLevel = norm;
         } else if (id == 9) {
@@ -925,7 +938,8 @@ public abstract class GuiVideoSettingsMixin {
         return "OFF";
     }
 
-    private static String maxFpsLabel(int fps) {
+    private static String maxFpsLabel(int fps, boolean vsync) {
+        if (vsync) return "Max Framerate: VSync";
         return fps >= 260 ? "Max Framerate: Unlimited" : "Max Framerate: " + fps + " fps";
     }
 
