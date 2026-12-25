@@ -3,6 +3,7 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 import dev.elistrr.optimizer.OptimizerConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -29,6 +30,13 @@ public abstract class GuiIngameMixin {
         mGetFps = mcCls.getMethod("ai");
         mDrawString = frCls.getMethod("a", String.class, float.class, float.class, int.class);
         optInit = true;
+    }
+
+    @Inject(method = "a(FLavr;)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optVignette(float lightLevel, @Coerce Object scaledRes, CallbackInfo ci) {
+        if (OptimizerConfig.get().vignetteMode == 1) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "a(F)V", at = @At("RETURN"), remap = false)

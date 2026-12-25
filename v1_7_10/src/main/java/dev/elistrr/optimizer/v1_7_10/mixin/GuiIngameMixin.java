@@ -32,8 +32,15 @@ public abstract class GuiIngameMixin {
         optInit = true;
     }
 
-    @Inject(method = "a(F)V", at = @At("RETURN"), remap = false)
-    private void optShowFps(float partialTicks, CallbackInfo ci) {
+    @Inject(method = "a(FII)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optVignette(float lightLevel, int width, int height, CallbackInfo ci) {
+        if (OptimizerConfig.get().vignetteMode == 1) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "a(FZII)V", at = @At("RETURN"), remap = false)
+    private void optShowFps(float partialTicks, boolean hasScreen, int mouseX, int mouseY, CallbackInfo ci) {
         if (!OptimizerConfig.get().showFps) {
             return;
         }

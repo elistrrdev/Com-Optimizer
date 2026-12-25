@@ -44,7 +44,22 @@ public abstract class GuiVideoSettingsMixin {
     private static Field fButtons;
     private static Field fFont;
     private static Field fGameDir;
+    private static Field fDisplayW;
+    private static Field fDisplayH;
     private static Method mDisplayGui;
+    private static Method mSetResolution;
+    private static Method mLoadRenderers;
+    private static Method mToggleFullscreen;
+    private static Method mGetSoundHandler;
+    private static Method mPlayClick;
+    private static Method mGetTexMgr;
+    private static Method mBindTex;
+    private static Method mDrawTextured;
+    private static Object fWidgetsTex;
+    private static Constructor<?> cScaledRes;
+    private static Method mSrW;
+    private static Method mSrH;
+    private static Field fRenderGlobal;
     private static Method mDrawBg;
     private static Method mDrawRect;
     private static Method mDrawCentered;
@@ -78,7 +93,9 @@ public abstract class GuiVideoSettingsMixin {
     private static Field fDebugProfiler;
 
     private VideoPage optPage = VideoPage.MAIN;
+    private boolean optKeepPage = false;
     private int optDraggingId = -1;
+    private Object optDraggingBtn = null;
     private int optShaderScroll = 0;
     private List<String> optShaderPacks = new ArrayList<String>();
     private String optGpuInfo = "";
@@ -108,7 +125,25 @@ public abstract class GuiVideoSettingsMixin {
         fFont = axu.getDeclaredField("q");
         fFont.setAccessible(true);
         fGameDir = ave.getField("v");
+        fDisplayW = ave.getField("d");
+        fDisplayH = ave.getField("e");
         mDisplayGui = ave.getMethod("a", axu);
+        mSetResolution = axu.getMethod("a", ave, int.class, int.class);
+        fRenderGlobal = ave.getField("g");
+        mLoadRenderers = Class.forName("bfr").getMethod("a");
+        mToggleFullscreen = ave.getMethod("q");
+        mGetSoundHandler = ave.getMethod("W");
+        mPlayClick = avs.getMethod("a", Class.forName("bpz"));
+        mGetTexMgr = ave.getMethod("P");
+        mBindTex = Class.forName("bmj").getMethod("a", Class.forName("jy"));
+        mDrawTextured = avp.getMethod("b", int.class, int.class, int.class, int.class, int.class, int.class);
+        Field wf = avs.getDeclaredField("a");
+        wf.setAccessible(true);
+        fWidgetsTex = wf.get(null);
+        Class<?> avr = Class.forName("avr");
+        cScaledRes = avr.getConstructor(ave);
+        mSrW = avr.getMethod("a");
+        mSrH = avr.getMethod("b");
         mDrawBg = axu.getMethod("c");
         mDrawRect = avp.getMethod("a", int.class, int.class, int.class, int.class, int.class);
         mDrawCentered = avp.getMethod("a", avn, String.class, int.class, int.class, int.class);
@@ -336,38 +371,103 @@ public abstract class GuiVideoSettingsMixin {
         }
     }
 
+    private void playClick(Object btn) {
+        try {
+            Object sh = mGetSoundHandler.invoke(getMc());
+            if (sh != null && btn != null) {
+                mPlayClick.invoke(btn, sh);
+            }
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 click sound error: " + ex);
+        }
+    }
+
+    private void reloadWorldRenderers() {
+        try {
+            Object rg = fRenderGlobal.get(getMc());
+            if (rg != null) {
+                mLoadRenderers.invoke(rg);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void refreshScaledResolution() {
+        try {
+            Object mc = getMc();
+            Object sr = cScaledRes.newInstance(mc);
+            int nw = ((Integer) mSrW.invoke(sr)).intValue();
+            int nh = ((Integer) mSrH.invoke(sr)).intValue();
+            OptimizerDebug.log("1.8.9 GUI scale rescale -> " + nw + "x" + nh + " scale=" + fGuiScale.getInt(getGs()));
+            optKeepPage = true;
+            mSetResolution.invoke(this, mc, Integer.valueOf(nw), Integer.valueOf(nh));
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 rescale error: " + ex);
+        }
+    }
+
     @Inject(method = "b()V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optInitGui(CallbackInfo ci) {
-        optPage = VideoPage.MAIN;
+        if (!optKeepPage) {
+            optPage = VideoPage.MAIN;
+        }
+        optKeepPage = false;
         optDraggingId = -1;
+        optDraggingBtn = null;
         rebuildButtons();
         ci.cancel();
     }
 
     @Inject(method = "k()V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optMouseInput(CallbackInfo ci) {
-        if (optPage == VideoPage.SHADERS) {
-            int wheel = Mouse.getEventDWheel();
-            if (wheel != 0) {
-                optShaderScroll -= (wheel > 0 ? 1 : -1);
-                if (optShaderScroll < 0) {
-                    optShaderScroll = 0;
-                }
-                int max = Math.max(0, optShaderPacks.size() - 8);
-                if (optShaderScroll > max) {
-                    optShaderScroll = max;
+        try {
+            ensureRefl();
+            Object mc = getMc();
+            int sw = fWidth.getInt(this);
+            int sh = fHeight.getInt(this);
+            int dw = Math.max(1, fDisplayW.getInt(mc));
+            int dh = Math.max(1, fDisplayH.getInt(mc));
+            int mx = Mouse.getEventX() * sw / dw;
+            int my = sh - Mouse.getEventY() * sh / dh - 1;
+            int btn = Mouse.getEventButton();
+            if (Mouse.getEventButtonState()) {
+                handleClick(mx, my, btn);
+            } else if (btn != -1) {
+                handleRelease();
+            }
+            if (optPage == VideoPage.SHADERS) {
+                int wheel = Mouse.getEventDWheel();
+                if (wheel != 0) {
+                    optShaderScroll -= (wheel > 0 ? 1 : -1);
+                    if (optShaderScroll < 0) {
+                        optShaderScroll = 0;
+                    }
+                    int max = Math.max(0, optShaderPacks.size() - 8);
+                    if (optShaderScroll > max) {
+                        optShaderScroll = max;
+                    }
                 }
             }
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 mouseInput error: " + ex);
         }
+        ci.cancel();
     }
 
     @Inject(method = "a(Lavs;)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optAction(@Coerce Object button, CallbackInfo ci) {
+        handleAction(button);
+        ci.cancel();
+    }
+
+    private void handleAction(Object button) {
         try {
             ensureRefl();
+            playClick(button);
             int id = fBtnId.getInt(button);
             Object gs = getGs();
             OptimizerConfig cfg = OptimizerConfig.get();
+            OptimizerDebug.log("1.8.9 video click page=" + optPage + " id=" + id);
 
             if (id == BTN_DONE) {
                 mSaveOptions.invoke(gs);
@@ -378,57 +478,48 @@ public abstract class GuiVideoSettingsMixin {
                     optPage = VideoPage.MAIN;
                     rebuildButtons();
                 }
-                ci.cancel();
                 return;
             }
             if (id == PAGE_SHADERS) {
                 optPage = VideoPage.SHADERS;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == PAGE_QUALITY) {
                 optPage = VideoPage.QUALITY;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == PAGE_DETAILS) {
                 optPage = VideoPage.DETAILS;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == PAGE_PERFORMANCE) {
                 optPage = VideoPage.PERFORMANCE;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == PAGE_ANIMATIONS) {
                 optPage = VideoPage.ANIMATIONS;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == PAGE_OTHER) {
                 optPage = VideoPage.OTHER;
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == BTN_ALL_ON) {
                 cfg.setAllAnimations(true);
                 fParticles.setInt(gs, 0);
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == BTN_ALL_OFF) {
                 cfg.setAllAnimations(false);
                 fParticles.setInt(gs, 2);
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == BTN_RESET) {
@@ -442,7 +533,6 @@ public abstract class GuiVideoSettingsMixin {
                 fParticles.setInt(gs, 0);
                 mSaveOptions.invoke(gs);
                 rebuildButtons();
-                ci.cancel();
                 return;
             }
             if (id == BTN_SHADER_FOLDER) {
@@ -454,17 +544,29 @@ public abstract class GuiVideoSettingsMixin {
                     Desktop.getDesktop().open(dir);
                 } catch (Throwable ignored) {
                 }
-                ci.cancel();
                 return;
             }
 
             switch (id) {
-                case 1: fFancy.setBoolean(gs, !fFancy.getBoolean(gs)); break;
-                case 3: fAo.setInt(gs, (fAo.getInt(gs) + 1) % 3); break;
+                case 1:
+                    fFancy.setBoolean(gs, !fFancy.getBoolean(gs));
+                    reloadWorldRenderers();
+                    break;
+                case 3:
+                    fAo.setInt(gs, (fAo.getInt(gs) + 1) % 3);
+                    reloadWorldRenderers();
+                    break;
                 case 6: fBob.setBoolean(gs, !fBob.getBoolean(gs)); break;
-                case 7: fGuiScale.setInt(gs, (fGuiScale.getInt(gs) + 1) % 4); break;
+                case 7:
+                    fGuiScale.setInt(gs, (fGuiScale.getInt(gs) + 1) % 4);
+                    mSaveOptions.invoke(gs);
+                    refreshScaledResolution();
+                    return;
                 case 8: fVbo.setBoolean(gs, !fVbo.getBoolean(gs)); break;
-                case 10: fAltBlocks.setBoolean(gs, !fAltBlocks.getBoolean(gs)); break;
+                case 10:
+                    fAltBlocks.setBoolean(gs, !fAltBlocks.getBoolean(gs));
+                    reloadWorldRenderers();
+                    break;
                 case 11: cfg.dynamicLights = (cfg.dynamicLights + 1) % 3; break;
                 case 12: cfg.dynamicFov = !cfg.dynamicFov; break;
 
@@ -472,7 +574,10 @@ public abstract class GuiVideoSettingsMixin {
                     cfg.cloudsMode = (cfg.cloudsMode + 1) % 3;
                     fClouds.setInt(gs, cfg.cloudsMode);
                     break;
-                case 22: cfg.treesMode = (cfg.treesMode + 1) % 3; break;
+                case 22:
+                    cfg.treesMode = (cfg.treesMode + 1) % 3;
+                    reloadWorldRenderers();
+                    break;
                 case 23: cfg.rainSnowMode = (cfg.rainSnowMode + 1) % 3; break;
                 case 24: cfg.sky = !cfg.sky; break;
                 case 25: cfg.stars = !cfg.stars; break;
@@ -488,9 +593,19 @@ public abstract class GuiVideoSettingsMixin {
                     fShadows.setBoolean(gs, cfg.entityShadows);
                     break;
                 case 34: cfg.vignetteMode = (cfg.vignetteMode + 1) % 3; break;
-                case 35: cfg.alternateBlocks = !cfg.alternateBlocks; break;
-                case 36: cfg.swampColors = !cfg.swampColors; break;
-                case 37: cfg.smoothBiomes = !cfg.smoothBiomes; break;
+                case 35:
+                    cfg.alternateBlocks = !cfg.alternateBlocks;
+                    fAltBlocks.setBoolean(gs, cfg.alternateBlocks);
+                    reloadWorldRenderers();
+                    break;
+                case 36:
+                    cfg.swampColors = !cfg.swampColors;
+                    reloadWorldRenderers();
+                    break;
+                case 37:
+                    cfg.smoothBiomes = !cfg.smoothBiomes;
+                    reloadWorldRenderers();
+                    break;
 
                 case 41: cfg.mipmapType = (cfg.mipmapType + 1) % 4; break;
                 case 44: cfg.clearWater = !cfg.clearWater; break;
@@ -545,7 +660,9 @@ public abstract class GuiVideoSettingsMixin {
                 case 93: fAdvTips.setBoolean(gs, !fAdvTips.getBoolean(gs)); break;
                 case 94: cfg.weather = !cfg.weather; break;
                 case 95: cfg.timeMode = (cfg.timeMode + 1) % 3; break;
-                case 96: fFullscreen.setBoolean(gs, !fFullscreen.getBoolean(gs)); break;
+                case 96:
+                    mToggleFullscreen.invoke(getMc());
+                    break;
                 case 97: cfg.fullscreenMode = (cfg.fullscreenMode + 1) % 2; break;
                 case 98: fAnaglyph.setBoolean(gs, !fAnaglyph.getBoolean(gs)); break;
                 case 99: cfg.autosaveMinutes = cfg.autosaveMinutes >= 30 ? 3 : (cfg.autosaveMinutes == 3 ? 6 : (cfg.autosaveMinutes == 6 ? 15 : 30)); break;
@@ -564,15 +681,12 @@ public abstract class GuiVideoSettingsMixin {
             }
             cfg.save();
             rebuildButtons();
-            ci.cancel();
         } catch (Throwable ex) {
             OptimizerDebug.log("1.8.9 action error: " + ex);
-            ci.cancel();
         }
     }
 
-    @Inject(method = "a(III)V", at = @At("HEAD"), cancellable = true, remap = false)
-    private void optMouseClicked(int mx, int my, int button, CallbackInfo ci) {
+    private void handleClick(int mx, int my, int button) {
         if (button != 0) {
             return;
         }
@@ -591,41 +705,63 @@ public abstract class GuiVideoSettingsMixin {
                         OptimizerConfig.get().selectedShader = optShaderPacks.get(idx);
                         OptimizerConfig.get().save();
                     }
-                    ci.cancel();
                     return;
                 }
             }
-            for (Object btn : getButtons()) {
-                int id = fBtnId.getInt(btn);
-                if (!isSliderId(id)) {
+            List<Object> snapshot = new ArrayList<Object>(getButtons());
+            for (Object btn : snapshot) {
+                if (!fBtnEnabled.getBoolean(btn)) {
                     continue;
                 }
+                int id = fBtnId.getInt(btn);
                 int bx = fBtnX.getInt(btn);
                 int by = fBtnY.getInt(btn);
                 int bw = fBtnW.getInt(btn);
                 int bh = fBtnH.getInt(btn);
                 if (mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) {
-                    optDraggingId = id;
-                    updateSlider(id, bx, bw, mx);
-                    ci.cancel();
+                    if (isSliderId(id)) {
+                        optDraggingId = id;
+                        optDraggingBtn = btn;
+                        updateSlider(id, bx, bw, mx);
+                    } else {
+                        handleAction(btn);
+                    }
                     return;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 click error: " + ex);
         }
+    }
+
+    private void handleRelease() {
+        if (optDraggingId != -1) {
+            int released = optDraggingId;
+            Object btn = optDraggingBtn;
+            optDraggingId = -1;
+            optDraggingBtn = null;
+            playClick(btn);
+            try {
+                mSaveOptions.invoke(getGs());
+                OptimizerConfig.get().save();
+                if (released == 5 || released == 40) {
+                    reloadWorldRenderers();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Inject(method = "a(III)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optMouseClicked(int mx, int my, int button, CallbackInfo ci) {
+        handleClick(mx, my, button);
+        ci.cancel();
     }
 
     @Inject(method = "b(III)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optMouseReleased(int mx, int my, int state, CallbackInfo ci) {
-        if (optDraggingId != -1) {
-            optDraggingId = -1;
-            try {
-                mSaveOptions.invoke(getGs());
-                OptimizerConfig.get().save();
-            } catch (Throwable ignored) {
-            }
-            ci.cancel();
-        }
+        handleRelease();
+        ci.cancel();
     }
 
     @Inject(method = "a(IIF)V", at = @At("HEAD"), cancellable = true, remap = false)
@@ -677,7 +813,7 @@ public abstract class GuiVideoSettingsMixin {
             for (Object btn : getButtons()) {
                 int id = fBtnId.getInt(btn);
                 if (isSliderId(id)) {
-                    drawSliderButton(btn, fr);
+                    drawSliderButton(btn, fr, mc, mx, my);
                 } else {
                     mDrawBtn.invoke(btn, mc, Integer.valueOf(mx), Integer.valueOf(my));
                 }
@@ -688,21 +824,28 @@ public abstract class GuiVideoSettingsMixin {
         }
     }
 
-    private void drawSliderButton(Object btn, Object fr) throws Exception {
+    private void drawSliderButton(Object btn, Object fr, Object mc, int mx, int my) throws Exception {
         int bx = fBtnX.getInt(btn);
         int by = fBtnY.getInt(btn);
         int bw = fBtnW.getInt(btn);
         int bh = fBtnH.getInt(btn);
         int id = fBtnId.getInt(btn);
         float norm = getSliderNorm(id);
-        mDrawRect.invoke(null, Integer.valueOf(bx), Integer.valueOf(by), Integer.valueOf(bx + bw), Integer.valueOf(by + bh), Integer.valueOf(0xFF000000));
-        mDrawRect.invoke(null, Integer.valueOf(bx + 1), Integer.valueOf(by + 1), Integer.valueOf(bx + bw - 1), Integer.valueOf(by + bh - 1), Integer.valueOf(0xFF202020));
+        boolean hover = mx >= bx && mx <= bx + bw && my >= by && my <= by + bh;
+        boolean active = hover || id == optDraggingId;
+        Object tm = mGetTexMgr.invoke(mc);
+        mBindTex.invoke(tm, fWidgetsTex);
+        GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        int halfW = bw / 2;
+        mDrawTextured.invoke(btn, Integer.valueOf(bx), Integer.valueOf(by), Integer.valueOf(0), Integer.valueOf(46), Integer.valueOf(halfW), Integer.valueOf(bh));
+        mDrawTextured.invoke(btn, Integer.valueOf(bx + halfW), Integer.valueOf(by), Integer.valueOf(200 - halfW), Integer.valueOf(46), Integer.valueOf(halfW), Integer.valueOf(bh));
         int kx = bx + (int) (norm * (float) (bw - 8));
-        mDrawRect.invoke(null, Integer.valueOf(kx), Integer.valueOf(by), Integer.valueOf(kx + 8), Integer.valueOf(by + bh), Integer.valueOf(0xFF000000));
-        mDrawRect.invoke(null, Integer.valueOf(kx + 1), Integer.valueOf(by + 1), Integer.valueOf(kx + 7), Integer.valueOf(by + bh - 1), Integer.valueOf(0xFF8A8A8A));
-        mDrawRect.invoke(null, Integer.valueOf(kx + 1), Integer.valueOf(by + 1), Integer.valueOf(kx + 7), Integer.valueOf(by + 2), Integer.valueOf(0xFFC0C0C0));
+        mDrawTextured.invoke(btn, Integer.valueOf(kx), Integer.valueOf(by), Integer.valueOf(0), Integer.valueOf(66), Integer.valueOf(4), Integer.valueOf(bh));
+        mDrawTextured.invoke(btn, Integer.valueOf(kx + 4), Integer.valueOf(by), Integer.valueOf(196), Integer.valueOf(66), Integer.valueOf(4), Integer.valueOf(bh));
         String txt = (String) fBtnText.get(btn);
-        mDrawCentered.invoke(this, fr, txt, Integer.valueOf(bx + bw / 2), Integer.valueOf(by + (bh - 8) / 2), Integer.valueOf(0xE0E0E0));
+        mDrawCentered.invoke(this, fr, txt, Integer.valueOf(bx + bw / 2), Integer.valueOf(by + (bh - 8) / 2), Integer.valueOf(active ? 0xFFFFA0 : 0xE0E0E0));
     }
 
     private float getSliderNorm(int id) throws Exception {

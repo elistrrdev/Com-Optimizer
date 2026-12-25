@@ -15,6 +15,7 @@
     "TextureMapMixin",
     "GuiIngameMixin",
     "WorldMixin",
+    "EntityPlayerSPMixin",
     "GuiVideoSettingsMixin"
   ],
   "server": []

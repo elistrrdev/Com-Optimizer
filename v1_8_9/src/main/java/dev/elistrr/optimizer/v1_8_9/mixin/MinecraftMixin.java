@@ -64,7 +64,7 @@ public abstract class MinecraftMixin {
     @Inject(method = "h()V", at = @At("HEAD"), remap = false)
     private void optSmoothFps(CallbackInfo ci) {
         if (OptimizerConfig.get().smoothFps) {
-            GL11.glFinish();
+            GL11.glFlush();
         }
     }
 }

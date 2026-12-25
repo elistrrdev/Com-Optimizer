@@ -1,6 +1,8 @@
 package dev.elistrr.optimizer.v1_8_9;
 
+import dev.elistrr.optimizer.OptimizerDebug;
 import net.minecraft.launchwrapper.ITweaker;
+import net.minecraft.launchwrapper.Launch;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import org.spongepowered.asm.launch.MixinBootstrap;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -29,6 +31,7 @@ public class OptimizerTweaker implements ITweaker {
 
     @Override
     public void injectIntoClassLoader(LaunchClassLoader classLoader) {
+        OptimizerDebug.log("1.8.9 OptimizerTweaker injectIntoClassLoader");
         MixinBootstrap.init();
         Mixins.addConfiguration("mixins.com.optimizer.1_8_9.json");
         MixinEnvironment.getDefaultEnvironment().setSide(MixinEnvironment.Side.CLIENT);
@@ -41,6 +44,12 @@ public class OptimizerTweaker implements ITweaker {
 
     @Override
     public String[] getLaunchArguments() {
+        Object argList = Launch.blackboard.get("ArgumentList");
+        if (argList instanceof List<?> && !((List<?>) argList).isEmpty()) {
+            OptimizerDebug.log("1.8.9 OptimizerTweaker skipping duplicate launch args count=" + ((List<?>) argList).size());
+            return new String[0];
+        }
+        OptimizerDebug.log("1.8.9 OptimizerTweaker supplying launch args count=" + launchArgs.size());
         return launchArgs.toArray(new String[0]);
     }
 
