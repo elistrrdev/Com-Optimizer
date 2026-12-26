@@ -23,10 +23,16 @@ public abstract class EntityRendererMixin {
 
     @Inject(method = "a(IF)V", at = @At("RETURN"), remap = false)
     private void optSetupFog(int startCoords, float partialTicks, CallbackInfo ci) {
+        OptimizerConfig cfg = OptimizerConfig.get();
+        if (cfg.clearWater && GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_EXP) {
+            float density = GL11.glGetFloat(GL11.GL_FOG_DENSITY);
+            if (density >= 0.045f && density <= 0.11f) {
+                GL11.glFogf(GL11.GL_FOG_DENSITY, 0.02f);
+            }
+        }
         if (startCoords != 0) {
             return;
         }
-        OptimizerConfig cfg = OptimizerConfig.get();
         if (cfg.fogMode == 0) {
             GL11.glDisable(GL11.GL_FOG);
         } else {

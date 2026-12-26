@@ -21,6 +21,8 @@ public final class SkinModelTracker {
     private static Field fLeftArm;
     private static Field fRightLeg;
     private static Field fLeftLeg;
+    private static Field fCloak;
+    private static Field fEars;
     private static Field fMirror;
     private static Method mAddBox;
     private static Method mSetRotPt;
@@ -103,6 +105,8 @@ public final class SkinModelTracker {
         fLeftArm = bhmCls.getField("g");
         fRightLeg = bhmCls.getField("h");
         fLeftLeg = bhmCls.getField("i");
+        fCloak = bhmCls.getField("k");
+        fEars = bhmCls.getField("j");
         Class<?> bixCls = fBody.getType();
         cModelBiped = bhmCls.getConstructor(float.class, float.class, int.class, int.class);
         cModelRenderer = bixCls.getConstructor(bhrCls, int.class, int.class);
@@ -114,18 +118,27 @@ public final class SkinModelTracker {
         cachedBhmCls = bhmCls;
     }
 
-    private static Object makePart(Object model, int u, int v, float ox, float oy, float oz, int w, int h, int d, float scale, float px, float py, float pz) throws Exception {
+    private static Object makePartSized(Object model, int texW, int texH, int u, int v, float ox, float oy, float oz, int w, int h, int d, float scale, float px, float py, float pz) throws Exception {
         Object box = cModelRenderer.newInstance(model, Integer.valueOf(u), Integer.valueOf(v));
-        mSetTexSize.invoke(box, Integer.valueOf(64), Integer.valueOf(64));
+        mSetTexSize.invoke(box, Integer.valueOf(texW), Integer.valueOf(texH));
         fMirror.setBoolean(box, false);
         mAddBox.invoke(box, Float.valueOf(ox), Float.valueOf(oy), Float.valueOf(oz), Integer.valueOf(w), Integer.valueOf(h), Integer.valueOf(d), Float.valueOf(scale));
         mSetRotPt.invoke(box, Float.valueOf(px), Float.valueOf(py), Float.valueOf(pz));
         return box;
     }
 
+    private static Object makePart(Object model, int u, int v, float ox, float oy, float oz, int w, int h, int d, float scale, float px, float py, float pz) throws Exception {
+        return makePartSized(model, 64, 64, u, v, ox, oy, oz, w, h, d, scale, px, py, pz);
+    }
+
     public static Object createPlayerModel(Class<?> bhmCls, boolean slim) throws Exception {
         ensureRefl(bhmCls);
         Object model = cModelBiped.newInstance(Float.valueOf(0.0f), Float.valueOf(0.0f), Integer.valueOf(64), Integer.valueOf(64));
+
+        Object cloak = makePartSized(model, 64, 32, 0, 0, -5.0f, 0.0f, -1.0f, 10, 16, 1, 0.0f, 0.0f, 0.0f, 0.0f);
+        fCloak.set(model, cloak);
+        Object ears = makePartSized(model, 64, 32, 24, 0, -3.0f, -6.0f, -1.0f, 6, 6, 1, 0.0f, 0.0f, 0.0f, 0.0f);
+        fEars.set(model, ears);
 
         Object body = makePart(model, 16, 16, -4.0f, 0.0f, -2.0f, 8, 12, 4, 0.0f, 0.0f, 0.0f, 0.0f);
         Object bodyWear = makePart(model, 16, 32, -4.0f, 0.0f, -2.0f, 8, 12, 4, 0.25f, 0.0f, 0.0f, 0.0f);

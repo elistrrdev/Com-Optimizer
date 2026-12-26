@@ -17,7 +17,13 @@
     "GuiIngameMixin",
     "WorldMixin",
     "AbstractClientPlayerMixin",
-    "GuiVideoSettingsMixin"
+    "GuiVideoSettingsMixin",
+    "EffectRendererMixin",
+    "EntityFXMixin",
+    "MinecraftServerMixin",
+    "RenderEntityItemMixin",
+    "ScreenShotHelperMixin",
+    "GuiOverlayDebugMixin"
   ],
   "server": []
 }

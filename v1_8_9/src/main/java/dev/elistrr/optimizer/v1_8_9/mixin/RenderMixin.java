@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "biv", remap = false)
 public abstract class RenderMixin {
-    @Inject(method = "b(Lpk;DDDFF)V", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "c(Lpk;DDDFF)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optRenderShadow(@Coerce Object entity, double x, double y, double z, float shadowAlpha, float partialTicks, CallbackInfo ci) {
         if (!OptimizerConfig.get().entityShadows) {
             ci.cancel();

@@ -1,6 +1,8 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.DynamicLights;
+import dev.elistrr.optimizer.Lagometer;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.WinMouseState;
@@ -26,6 +28,7 @@ public abstract class MinecraftMixin {
     private static long optLastTickMs = 0L;
     private static long optLastSpikeLogMs = 0L;
     private static Field fWorld;
+    private static Field fPlayer;
     private static Field fScreen;
     private static Field fGameDir;
     private static Field fGs;
@@ -35,6 +38,16 @@ public abstract class MinecraftMixin {
     private static Method mKeyCode;
     private static Method mIsPressed;
     private static Method mIsKeyDown;
+    private static Method mGetHeldItem;
+    private static Method mGetItemName;
+    private static Method mIsBurning;
+    private static Field fEntX;
+    private static Field fEntY;
+    private static Field fEntZ;
+    private static final double[] dlX = new double[32];
+    private static final double[] dlY = new double[32];
+    private static final double[] dlZ = new double[32];
+    private static final int[] dlLvl = new int[32];
 
     private static void ensureFields() throws Exception {
         if (optFieldsInit) {
@@ -44,6 +57,7 @@ public abstract class MinecraftMixin {
         Class<?> gsCls = Class.forName("bbj");
         Class<?> kbCls = Class.forName("bal");
         fWorld = mcCls.getField("f");
+        fPlayer = mcCls.getField("h");
         fScreen = mcCls.getField("n");
         fGameDir = mcCls.getField("w");
         fGs = mcCls.getField("u");
@@ -53,6 +67,15 @@ public abstract class MinecraftMixin {
         mKeyCode = kbCls.getMethod("i");
         mIsPressed = kbCls.getMethod("f");
         mIsKeyDown = kbCls.getMethod("d");
+        Class<?> playerCls = Class.forName("yz");
+        Class<?> stackCls = Class.forName("add");
+        Class<?> entCls = Class.forName("sa");
+        mGetHeldItem = playerCls.getMethod("bF");
+        mGetItemName = stackCls.getMethod("a");
+        mIsBurning = entCls.getMethod("aA");
+        fEntX = entCls.getField("s");
+        fEntY = entCls.getField("t");
+        fEntZ = entCls.getField("u");
         optFieldsInit = true;
     }
 
@@ -105,6 +128,28 @@ public abstract class MinecraftMixin {
             if (fWorld.get(this) == null || fScreen.get(this) != null) {
                 optPerspectiveWasDown = false;
                 return;
+            }
+            if (DynamicLights.shouldUpdate(OptimizerConfig.get().dynamicLights)) {
+                Object player = fPlayer.get(this);
+                int count = 0;
+                if (player != null) {
+                    int lvl = 0;
+                    Object held = mGetHeldItem.invoke(player);
+                    if (held != null) {
+                        lvl = DynamicLights.itemLightLevel((String) mGetItemName.invoke(held));
+                    }
+                    if (((Boolean) mIsBurning.invoke(player)).booleanValue() && lvl < 15) {
+                        lvl = 15;
+                    }
+                    if (lvl > 0) {
+                        dlX[count] = fEntX.getDouble(player);
+                        dlY[count] = fEntY.getDouble(player) + 1.0;
+                        dlZ[count] = fEntZ.getDouble(player);
+                        dlLvl[count] = lvl;
+                        count++;
+                    }
+                }
+                DynamicLights.setSources(dlX, dlY, dlZ, dlLvl, count);
             }
             Object gs = fGs.get(this);
             Object kb = fPerspectiveKey.get(gs);
@@ -171,8 +216,16 @@ public abstract class MinecraftMixin {
         }
     }
 
+    @Inject(method = "b(Ljava/lang/String;)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optSuppressGlError(String message, CallbackInfo ci) {
+        if (!OptimizerConfig.get().showGlErrors) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "g()V", at = @At("HEAD"), remap = false)
     private void optSmoothFps(CallbackInfo ci) {
+        Lagometer.recordFrame();
         if (OptimizerConfig.get().smoothFps) {
             GL11.glFlush();
         }

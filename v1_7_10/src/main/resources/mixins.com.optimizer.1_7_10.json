@@ -22,7 +22,13 @@
     "SkinCallbackMixin",
     "ImageBufferDownloadMixin",
     "RenderPlayerMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "NetHandlerPlayClientMixin",
+    "EntityLivingBaseMixin",
+    "EntityFXMixin",
+    "MinecraftServerMixin",
+    "RenderItemMixin",
+    "ScreenShotHelperMixin"
   ],
   "server": []
 }

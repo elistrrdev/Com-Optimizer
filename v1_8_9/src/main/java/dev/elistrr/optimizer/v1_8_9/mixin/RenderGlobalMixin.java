@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 @Mixin(targets = "bfr", remap = false)
@@ -18,6 +19,26 @@ public abstract class RenderGlobalMixin {
     private static Object optLeaves1;
     private static Object optLeaves2;
     private static Method mSetLeavesFancy;
+    private static boolean optCloudInit = false;
+    private static Field fMc;
+    private static Field fGs;
+    private static Field fClouds;
+    private int optSavedClouds = -1;
+    private boolean optCloudShifted = false;
+
+    private void ensureCloudRefl() throws Exception {
+        if (optCloudInit) {
+            return;
+        }
+        Class<?> bfr = Class.forName("bfr");
+        Class<?> ave = Class.forName("ave");
+        Class<?> avh = Class.forName("avh");
+        fMc = bfr.getDeclaredField("h");
+        fMc.setAccessible(true);
+        fGs = ave.getField("t");
+        fClouds = avh.getField("h");
+        optCloudInit = true;
+    }
 
     private static void applyTreesMode() {
         int mode = OptimizerConfig.get().treesMode;
@@ -118,9 +139,42 @@ public abstract class RenderGlobalMixin {
     }
 
     @Inject(method = "b(FI)V", at = @At("HEAD"), cancellable = true, remap = false)
-    private void optRenderClouds(float partialTicks, int pass, CallbackInfo ci) {
-        if (OptimizerConfig.get().cloudsMode == 0) {
+    private void optRenderCloudsPre(float partialTicks, int pass, CallbackInfo ci) {
+        OptimizerConfig cfg = OptimizerConfig.get();
+        if (cfg.cloudsMode == 0) {
             ci.cancel();
+            return;
+        }
+        try {
+            ensureCloudRefl();
+            Object mc = fMc.get(this);
+            Object gs = fGs.get(mc);
+            optSavedClouds = fClouds.getInt(gs);
+            fClouds.setInt(gs, cfg.cloudsMode == 2 ? 2 : 1);
+        } catch (Throwable ignored) {
+            optSavedClouds = -1;
+        }
+        if (cfg.cloudHeight > 0.01f) {
+            GL11.glPushMatrix();
+            GL11.glTranslatef(0.0f, cfg.cloudHeight * 128.0f, 0.0f);
+            optCloudShifted = true;
+        }
+    }
+
+    @Inject(method = "b(FI)V", at = @At("RETURN"), remap = false)
+    private void optRenderCloudsPost(float partialTicks, int pass, CallbackInfo ci) {
+        if (optCloudShifted) {
+            optCloudShifted = false;
+            GL11.glPopMatrix();
+        }
+        if (optSavedClouds >= 0) {
+            try {
+                Object mc = fMc.get(this);
+                Object gs = fGs.get(mc);
+                fClouds.setInt(gs, optSavedClouds);
+            } catch (Throwable ignored) {
+            }
+            optSavedClouds = -1;
         }
     }
 

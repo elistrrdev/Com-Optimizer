@@ -1,11 +1,13 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
+import dev.elistrr.optimizer.Lagometer;
 import dev.elistrr.optimizer.OptimizerConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -15,7 +17,11 @@ public abstract class GuiIngameMixin {
     private static Field fMc;
     private static Field fFont;
     private static Field fDebugFps;
+    private static Field fDispW;
+    private static Field fDispH;
     private static Method mDrawString;
+    private static Constructor<?> cScaledRes;
+    private static Method mSrH;
 
     private static void ensureInit() throws Exception {
         if (optInit) {
@@ -23,12 +29,17 @@ public abstract class GuiIngameMixin {
         }
         Class<?> mcCls = Class.forName("bao");
         Class<?> frCls = Class.forName("bbu");
+        Class<?> srCls = Class.forName("bca");
         fMc = Class.forName("bbv").getDeclaredField("k");
         fMc.setAccessible(true);
         fFont = mcCls.getField("l");
         fDebugFps = mcCls.getDeclaredField("ac");
         fDebugFps.setAccessible(true);
+        fDispW = mcCls.getField("d");
+        fDispH = mcCls.getField("e");
         mDrawString = frCls.getMethod("a", String.class, int.class, int.class, int.class);
+        cScaledRes = srCls.getConstructor(mcCls, int.class, int.class);
+        mSrH = srCls.getMethod("b");
         optInit = true;
     }
 
@@ -40,8 +51,9 @@ public abstract class GuiIngameMixin {
     }
 
     @Inject(method = "a(FZII)V", at = @At("RETURN"), remap = false)
-    private void optShowFps(float partialTicks, boolean hasScreen, int mouseX, int mouseY, CallbackInfo ci) {
-        if (!OptimizerConfig.get().showFps) {
+    private void optOverlayExtras(float partialTicks, boolean hasScreen, int mouseX, int mouseY, CallbackInfo ci) {
+        OptimizerConfig cfg = OptimizerConfig.get();
+        if (!cfg.showFps && !cfg.lagometer) {
             return;
         }
         try {
@@ -50,12 +62,18 @@ public abstract class GuiIngameMixin {
             if (mc == null) {
                 return;
             }
-            Object fr = fFont.get(mc);
-            if (fr == null) {
-                return;
+            if (cfg.showFps) {
+                Object fr = fFont.get(mc);
+                if (fr != null) {
+                    int fps = fDebugFps.getInt(null);
+                    mDrawString.invoke(fr, fps + " fps", Integer.valueOf(4), Integer.valueOf(4), Integer.valueOf(0xFFFFFF));
+                }
             }
-            int fps = fDebugFps.getInt(null);
-            mDrawString.invoke(fr, fps + " fps", Integer.valueOf(4), Integer.valueOf(4), Integer.valueOf(0xFFFFFF));
+            if (cfg.lagometer) {
+                Object sr = cScaledRes.newInstance(mc, Integer.valueOf(fDispW.getInt(mc)), Integer.valueOf(fDispH.getInt(mc)));
+                int sh = ((Integer) mSrH.invoke(sr)).intValue();
+                Lagometer.render(sh);
+            }
         } catch (Throwable ignored) {
         }
     }

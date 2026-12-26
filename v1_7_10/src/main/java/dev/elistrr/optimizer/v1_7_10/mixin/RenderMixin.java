@@ -29,10 +29,9 @@ public abstract class RenderMixin {
         optInit = true;
     }
 
-    @Inject(method = "b(Lsa;DDDFF)V", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "b(Lsa;DDDFF)V", at = @At("HEAD"), remap = false)
     private void optRenderShadowPre(@Coerce Object entity, double x, double y, double z, float shadowAlpha, float partialTicks, CallbackInfo ci) {
         if (!OptimizerConfig.get().entityShadows) {
-            ci.cancel();
             return;
         }
         try {
@@ -60,6 +59,13 @@ public abstract class RenderMixin {
             Object gs = fGs.get(rm);
             fFancy.setBoolean(gs, optSavedFancy);
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Inject(method = "c(Lsa;DDDFF)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optCancelShadowOnly(@Coerce Object entity, double x, double y, double z, float shadowAlpha, float partialTicks, CallbackInfo ci) {
+        if (!OptimizerConfig.get().entityShadows) {
+            ci.cancel();
         }
     }
 }

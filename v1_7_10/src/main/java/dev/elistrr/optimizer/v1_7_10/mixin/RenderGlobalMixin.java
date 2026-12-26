@@ -1,5 +1,6 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
+import dev.elistrr.optimizer.AnimationFilter;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
@@ -9,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 @Mixin(targets = "bma", remap = false)
@@ -18,6 +21,27 @@ public abstract class RenderGlobalMixin {
     private static Object optLeaves1;
     private static Object optLeaves2;
     private static Method mSetLeavesFancy;
+    private static boolean optCloudInit = false;
+    private static Field fMc;
+    private static Field fGs;
+    private static Field fFancy;
+    private boolean optCloudSaved = false;
+    private boolean optCloudModified = false;
+    private boolean optCloudShifted = false;
+
+    private void ensureCloudRefl() throws Exception {
+        if (optCloudInit) {
+            return;
+        }
+        Class<?> bma = Class.forName("bma");
+        Class<?> bao = Class.forName("bao");
+        Class<?> bbj = Class.forName("bbj");
+        fMc = bma.getDeclaredField("A");
+        fMc.setAccessible(true);
+        fGs = bao.getField("u");
+        fFancy = bbj.getField("i");
+        optCloudInit = true;
+    }
 
     private static void applyTreesMode() {
         int mode = OptimizerConfig.get().treesMode;
@@ -127,10 +151,53 @@ public abstract class RenderGlobalMixin {
         FrameProfiler.endEntities();
     }
 
+    @Inject(method = "b(Ljava/lang/String;DDDDDD)Lbkm;", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optFilterParticle(String name, double x, double y, double z, double mx, double my, double mz, CallbackInfoReturnable<Object> cir) {
+        if (!AnimationFilter.shouldSpawnParticleName(name, OptimizerConfig.get())) {
+            cir.setReturnValue(null);
+        }
+    }
+
     @Inject(method = "b(F)V", at = @At("HEAD"), cancellable = true, remap = false)
-    private void optRenderClouds(float partialTicks, CallbackInfo ci) {
-        if (OptimizerConfig.get().cloudsMode == 0) {
+    private void optRenderCloudsPre(float partialTicks, CallbackInfo ci) {
+        OptimizerConfig cfg = OptimizerConfig.get();
+        if (cfg.cloudsMode == 0) {
             ci.cancel();
+            return;
+        }
+        try {
+            ensureCloudRefl();
+            Object mc = fMc.get(this);
+            Object gs = fGs.get(mc);
+            optCloudSaved = fFancy.getBoolean(gs);
+            boolean target = cfg.cloudsMode == 2;
+            if (optCloudSaved != target) {
+                fFancy.setBoolean(gs, target);
+                optCloudModified = true;
+            }
+        } catch (Throwable ignored) {
+        }
+        if (cfg.cloudHeight > 0.01f) {
+            GL11.glPushMatrix();
+            GL11.glTranslatef(0.0f, cfg.cloudHeight * 128.0f, 0.0f);
+            optCloudShifted = true;
+        }
+    }
+
+    @Inject(method = "b(F)V", at = @At("RETURN"), remap = false)
+    private void optRenderCloudsPost(float partialTicks, CallbackInfo ci) {
+        if (optCloudShifted) {
+            optCloudShifted = false;
+            GL11.glPopMatrix();
+        }
+        if (optCloudModified) {
+            optCloudModified = false;
+            try {
+                Object mc = fMc.get(this);
+                Object gs = fGs.get(mc);
+                fFancy.setBoolean(gs, optCloudSaved);
+            } catch (Throwable ignored) {
+            }
         }
     }
 }
