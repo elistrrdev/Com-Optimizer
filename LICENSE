@@ -2,7 +2,7 @@ Com-Optimizer END USER LICENSE AGREEMENT AND TERMS OF USE
 
 Copyright (c) 2026 elistrrdev. All rights reserved.
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING, INTEGRATING, LOADING OR OTHERWISE USING Com-Optimizer. BY COPYING, LOADING, STARTING, INTEGRATING OR OTHERWISE USING Com-Optimizer, YOU AGREE TO BE BOUND BY THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT USE Com-Optimizer AND DELETE ALL COPIES IN YOUR POSSESSION.
 
@@ -88,9 +88,9 @@ Except as expressly allowed by Section 4 or by mandatory law that cannot be excl
 
 7. PRIVACY AND DATA
 
-7.1 Com-Optimizer does not include tracking, telemetry or advertising and does not send personal data to the Developer.
+7.1 Com-Optimizer does not include tracking, telemetry or advertising and does not send personal data to the Developer. To display OptiFine capes in-game, Com-Optimizer requests cape textures by Minecraft username from s.optifine.net.
 
-7.2 Com-Optimizer stores any local configuration on your computer inside your Minecraft game directory.
+7.2 Com-Optimizer stores its local configuration on your computer inside your Minecraft game directory (com-optimizer.properties).
 
 
 8. UPDATES AND CHANGES
