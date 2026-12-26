@@ -28,7 +28,12 @@
     "BiomeColorHelperMixin",
     "AmbientOcclusionFaceMixin",
     "OpenGlHelperMixin",
-    "VboRenderListMixin"
+    "VboRenderListMixin",
+    "TranslucentBlocksMixin",
+    "FontRendererMixin",
+    "TextureManagerMixin",
+    "RendererLivingEntityMixin",
+    "BlockModelRendererMixin"
   ],
   "server": []
 }

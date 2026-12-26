@@ -1,6 +1,8 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.AnimationFilter;
+import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.CustomSkyManager;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
@@ -8,7 +10,9 @@ import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -23,8 +27,13 @@ public abstract class RenderGlobalMixin {
     private static Method mSetLeavesFancy;
     private static boolean optCloudInit = false;
     private static Field fMc;
+    private static Field fWorld;
     private static Field fGs;
     private static Field fFancy;
+    private static Method mWorldTime;
+    private static Method mCelestial;
+    private static Method mRainStrength;
+    private static long optLastUpdateFrame = 0L;
     private boolean optCloudSaved = false;
     private boolean optCloudModified = false;
     private boolean optCloudShifted = false;
@@ -36,10 +45,16 @@ public abstract class RenderGlobalMixin {
         Class<?> bma = Class.forName("bma");
         Class<?> bao = Class.forName("bao");
         Class<?> bbj = Class.forName("bbj");
+        Class<?> ahb = Class.forName("ahb");
         fMc = bma.getDeclaredField("A");
         fMc.setAccessible(true);
+        fWorld = bma.getDeclaredField("r");
+        fWorld.setAccessible(true);
         fGs = bao.getField("u");
         fFancy = bbj.getField("i");
+        mWorldTime = ahb.getMethod("J");
+        mCelestial = ahb.getMethod("c", float.class);
+        mRainStrength = ahb.getMethod("j", float.class);
         optCloudInit = true;
     }
 
@@ -139,6 +154,38 @@ public abstract class RenderGlobalMixin {
     @Inject(method = "a(F)V", at = @At("RETURN"), remap = false)
     private void optSkyReturn(float partialTicks, CallbackInfo ci) {
         GL11.glColorMask(true, true, true, true);
+        if (CustomSkyManager.hasLayers() && OptimizerConfig.get().sky) {
+            try {
+                ensureCloudRefl();
+                Object world = fWorld.get(this);
+                if (world != null) {
+                    long wt = ((Long) mWorldTime.invoke(world)).longValue();
+                    float ca = ((Float) mCelestial.invoke(world, Float.valueOf(partialTicks))).floatValue();
+                    float rs = ((Float) mRainStrength.invoke(world, Float.valueOf(partialTicks))).floatValue();
+                    CustomSkyManager.renderSky(wt, ca, rs);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @ModifyConstant(method = "a(Lsv;Z)Z", constant = @Constant(intValue = 2, ordinal = 0), remap = false)
+    private int optChunkUpdatesBudget(int orig) {
+        OptimizerConfig cfg = OptimizerConfig.get();
+        int count = Math.max(1, Math.min(5, cfg.chunkUpdates));
+        if (cfg.dynamicUpdates) {
+            count = Math.min(8, count * 2);
+        }
+        String lazy = ComModBridge.lazyChunkMode();
+        if (lazy != null && !lazy.startsWith("Off")) {
+            long now = System.currentTimeMillis();
+            long minGap = "Ultra".equalsIgnoreCase(lazy) ? 60L : ("High".equalsIgnoreCase(lazy) ? 40L : ("Medium".equalsIgnoreCase(lazy) ? 25L : 15L));
+            if (now - optLastUpdateFrame < minGap) {
+                return 1;
+            }
+            optLastUpdateFrame = now;
+        }
+        return count;
     }
 
     @Inject(method = "a(Lsv;Lbmv;F)V", at = @At("HEAD"), remap = false)

@@ -4,19 +4,16 @@ import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.DynamicLights;
 import dev.elistrr.optimizer.FastRenderHelper;
 import dev.elistrr.optimizer.Lagometer;
-import dev.elistrr.optimizer.MsaaDisplayHelper;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.PackResourceReader;
 import dev.elistrr.optimizer.WinMouseState;
-import org.lwjgl.LWJGLException;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.PixelFormat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -44,6 +41,7 @@ public abstract class MinecraftMixin {
     private static Method mIsPressed;
     private static Method mIsKeyDown;
     private static Method mGetRenderView;
+    private static Method mGetPackRepo;
     private static Method mLoadEntityShader;
     private static Method mGetHeldItem;
     private static Method mGetItemName;
@@ -78,6 +76,7 @@ public abstract class MinecraftMixin {
         mIsPressed = kbCls.getMethod("f");
         mIsKeyDown = kbCls.getMethod("d");
         mGetRenderView = mcCls.getMethod("ac");
+        mGetPackRepo = mcCls.getMethod("R");
         mLoadEntityShader = erCls.getMethod("a", entCls);
         Class<?> playerCls = Class.forName("wn");
         Class<?> stackCls = Class.forName("zx");
@@ -123,6 +122,7 @@ public abstract class MinecraftMixin {
                 optConfigInit = true;
                 File dir = (File) fGameDir.get(this);
                 OptimizerConfig.get().init(dir);
+                PackResourceReader.notifyReload(mGetPackRepo.invoke(this), "b");
                 OptimizerDebug.log("1.8.9 OptimizerConfig initialized dir=" + dir);
             }
             long now = System.currentTimeMillis();
@@ -223,19 +223,14 @@ public abstract class MinecraftMixin {
         }
     }
 
-    @Redirect(
-        method = "ap()V",
-        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;create(Lorg/lwjgl/opengl/PixelFormat;)V"),
-        remap = false
-    )
-    private void optCreateDisplayMsaa(PixelFormat fmt) throws LWJGLException {
-        File dir = null;
+    @Inject(method = "e()V", at = @At("RETURN"), remap = false)
+    private void optRefreshResources(CallbackInfo ci) {
         try {
             ensureFields();
-            dir = (File) fGameDir.get(this);
-        } catch (Throwable ignored) {
+            PackResourceReader.notifyReload(mGetPackRepo.invoke(this), "b");
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 pack reload error: " + ex);
         }
-        MsaaDisplayHelper.createDisplay(fmt, dir);
     }
 
     @Inject(method = "h()V", at = @At("HEAD"), remap = false)

@@ -1,9 +1,12 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
+import dev.elistrr.optimizer.CustomColorsManager;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import java.nio.FloatBuffer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -13,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityRendererMixin {
     private static int lastLoggedFogMode = -1;
     private static float lastLoggedFogStart = -1.0f;
+    private static final FloatBuffer FOG_COLOR_BUF = BufferUtils.createFloatBuffer(4);
 
     @Inject(method = "a(FJ)V", at = @At("HEAD"), remap = false)
     private void optProfileWorldPre(float partialTicks, long finishTimeNano, CallbackInfo ci) {
@@ -35,10 +39,18 @@ public abstract class EntityRendererMixin {
     @Inject(method = "a(IF)V", at = @At("RETURN"), remap = false)
     private void optSetupFog(int startCoords, float partialTicks, CallbackInfo ci) {
         OptimizerConfig cfg = OptimizerConfig.get();
-        if (cfg.clearWater && GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_EXP) {
+        if (GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_EXP) {
             float density = GL11.glGetFloat(GL11.GL_FOG_DENSITY);
             if (density >= 0.045f && density <= 0.11f) {
-                GL11.glFogf(GL11.GL_FOG_DENSITY, 0.02f);
+                if (cfg.clearWater) {
+                    GL11.glFogf(GL11.GL_FOG_DENSITY, 0.02f);
+                }
+                int uw = CustomColorsManager.getUnderwaterColor();
+                if (uw >= 0) {
+                    FOG_COLOR_BUF.clear();
+                    FOG_COLOR_BUF.put(((uw >> 16) & 0xFF) / 255.0f).put(((uw >> 8) & 0xFF) / 255.0f).put((uw & 0xFF) / 255.0f).put(1.0f).flip();
+                    GL11.glFog(GL11.GL_FOG_COLOR, FOG_COLOR_BUF);
+                }
             }
         }
         if (startCoords != 0) {

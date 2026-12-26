@@ -33,7 +33,6 @@ public final class OptimizerConfig {
 
     public int mipmapType = 0;
     public int anisotropicFiltering = 0;
-    public int antialiasing = 0;
     public boolean clearWater = false;
     public boolean randomEntities = true;
     public int betterGrass = 0;
@@ -158,7 +157,6 @@ public final class OptimizerConfig {
 
             mipmapType = getInt(p, "mipmapType", mipmapType);
             anisotropicFiltering = getInt(p, "anisotropicFiltering", anisotropicFiltering);
-            antialiasing = getInt(p, "antialiasing", antialiasing);
             clearWater = getBool(p, "clearWater", clearWater);
             randomEntities = getBool(p, "randomEntities", randomEntities);
             betterGrass = getInt(p, "betterGrass", betterGrass);
@@ -269,7 +267,6 @@ public final class OptimizerConfig {
 
         p.setProperty("mipmapType", String.valueOf(mipmapType));
         p.setProperty("anisotropicFiltering", String.valueOf(anisotropicFiltering));
-        p.setProperty("antialiasing", String.valueOf(antialiasing));
         p.setProperty("clearWater", String.valueOf(clearWater));
         p.setProperty("randomEntities", String.valueOf(randomEntities));
         p.setProperty("betterGrass", String.valueOf(betterGrass));
@@ -405,7 +402,6 @@ public final class OptimizerConfig {
         smoothBiomes = fresh.smoothBiomes;
         mipmapType = fresh.mipmapType;
         anisotropicFiltering = fresh.anisotropicFiltering;
-        antialiasing = fresh.antialiasing;
         clearWater = fresh.clearWater;
         randomEntities = fresh.randomEntities;
         betterGrass = fresh.betterGrass;

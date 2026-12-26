@@ -1,12 +1,15 @@
 package dev.elistrr.optimizer.v1_8_9.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.CustomSkyManager;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -21,8 +24,12 @@ public abstract class RenderGlobalMixin {
     private static Method mSetLeavesFancy;
     private static boolean optCloudInit = false;
     private static Field fMc;
+    private static Field fWorld;
     private static Field fGs;
     private static Field fClouds;
+    private static Method mWorldTime;
+    private static Method mCelestial;
+    private static Method mRainStrength;
     private int optSavedClouds = -1;
     private boolean optCloudShifted = false;
 
@@ -33,10 +40,16 @@ public abstract class RenderGlobalMixin {
         Class<?> bfr = Class.forName("bfr");
         Class<?> ave = Class.forName("ave");
         Class<?> avh = Class.forName("avh");
+        Class<?> adm = Class.forName("adm");
         fMc = bfr.getDeclaredField("h");
         fMc.setAccessible(true);
+        fWorld = bfr.getDeclaredField("k");
+        fWorld.setAccessible(true);
         fGs = ave.getField("t");
         fClouds = avh.getField("h");
+        mWorldTime = adm.getMethod("L");
+        mCelestial = adm.getMethod("c", float.class);
+        mRainStrength = adm.getMethod("j", float.class);
         optCloudInit = true;
     }
 
@@ -136,6 +149,19 @@ public abstract class RenderGlobalMixin {
     @Inject(method = "a(FI)V", at = @At("RETURN"), remap = false)
     private void optSkyReturn(float partialTicks, int pass, CallbackInfo ci) {
         GL11.glColorMask(true, true, true, true);
+        if (CustomSkyManager.hasLayers() && OptimizerConfig.get().sky) {
+            try {
+                ensureCloudRefl();
+                Object world = fWorld.get(this);
+                if (world != null) {
+                    long wt = ((Long) mWorldTime.invoke(world)).longValue();
+                    float ca = ((Float) mCelestial.invoke(world, Float.valueOf(partialTicks))).floatValue();
+                    float rs = ((Float) mRainStrength.invoke(world, Float.valueOf(partialTicks))).floatValue();
+                    CustomSkyManager.renderSky(wt, ca, rs);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     @Inject(method = "b(FI)V", at = @At("HEAD"), cancellable = true, remap = false)
@@ -176,6 +202,14 @@ public abstract class RenderGlobalMixin {
             }
             optSavedClouds = -1;
         }
+    }
+
+    @ModifyConstant(method = "a(Ladf;DILpk;)I", constant = @Constant(doubleValue = 1.0), remap = false)
+    private double optSkipTranslucentSort(double orig) {
+        if (OptimizerConfig.get().translucentBlocks == 1) {
+            return Double.MAX_VALUE;
+        }
+        return orig;
     }
 
     @ModifyVariable(method = "a(J)V", at = @At("HEAD"), argsOnly = true, remap = false)

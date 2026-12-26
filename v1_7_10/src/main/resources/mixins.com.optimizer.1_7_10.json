@@ -31,7 +31,12 @@
     "ScreenShotHelperMixin",
     "BiomeGenSwampMixin",
     "BlockGrassMixin",
-    "OpenGlHelperMixin"
+    "OpenGlHelperMixin",
+    "BlockMixin",
+    "TranslucentBlocksMixin",
+    "FontRendererMixin",
+    "TextureManagerMixin",
+    "RendererLivingEntityMixin"
   ],
   "server": []
 }
