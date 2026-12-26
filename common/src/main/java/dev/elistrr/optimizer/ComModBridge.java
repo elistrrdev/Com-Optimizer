@@ -232,20 +232,71 @@ public final class ComModBridge {
     }
 
     private static Method mSetSuppressCrosshair = null;
-    private static boolean suppressLookupDone = false;
+    private static Method mIsComGuiOpen = null;
+    private static Method mIsModuleEnabled = null;
+    private static Method mRenderCrosshairOverlay = null;
+    private static boolean uiLookupDone = false;
+
+    private static void ensureUiLookup() {
+        if (uiLookupDone) {
+            return;
+        }
+        uiLookupDone = true;
+        try {
+            Class<?> gs = Class.forName("dev.elistrr.com.render.ComGuiState");
+            mSetSuppressCrosshair = gs.getMethod("setSuppressCrosshair", boolean.class);
+            mIsComGuiOpen = gs.getMethod("isAnyOpen");
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> rt = Class.forName("dev.elistrr.com.ComRuntime");
+            mIsModuleEnabled = rt.getMethod("isModuleEnabled", String.class);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> cr = Class.forName("dev.elistrr.com.module.runtime.CrosshairRenderer");
+            mRenderCrosshairOverlay = cr.getMethod("renderOverlayOnly", int.class, int.class, int.class, int.class);
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static void setSuppressCrosshair(boolean value) {
-        if (!suppressLookupDone) {
-            suppressLookupDone = true;
-            try {
-                Class<?> gs = Class.forName("dev.elistrr.com.render.ComGuiState");
-                mSetSuppressCrosshair = gs.getMethod("setSuppressCrosshair", boolean.class);
-            } catch (Throwable ignored) {
-            }
-        }
+        ensureUiLookup();
         if (mSetSuppressCrosshair != null) {
             try {
                 mSetSuppressCrosshair.invoke(null, Boolean.valueOf(value));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static boolean isComGuiOpen() {
+        ensureUiLookup();
+        if (mIsComGuiOpen != null) {
+            try {
+                return Boolean.TRUE.equals(mIsComGuiOpen.invoke(null));
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    public static boolean isCrosshairEnabled() {
+        ensureUiLookup();
+        if (mIsModuleEnabled != null) {
+            try {
+                return Boolean.TRUE.equals(mIsModuleEnabled.invoke(null, "crosshair"));
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    public static void renderComCrosshair(int scaledW, int scaledH, int displayW, int displayH) {
+        ensureUiLookup();
+        if (mRenderCrosshairOverlay != null) {
+            try {
+                mRenderCrosshairOverlay.invoke(null, Integer.valueOf(scaledW), Integer.valueOf(scaledH), Integer.valueOf(displayW), Integer.valueOf(displayH));
             } catch (Throwable ignored) {
             }
         }

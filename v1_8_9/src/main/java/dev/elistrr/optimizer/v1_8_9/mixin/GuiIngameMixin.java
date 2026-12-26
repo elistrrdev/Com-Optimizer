@@ -137,6 +137,10 @@ public abstract class GuiIngameMixin {
         if (!enabled) {
             return;
         }
+        if (ComModBridge.isComGuiOpen()) {
+            HudCacheState.invalidate();
+            return;
+        }
         try {
             ensureInit();
             Object mc = fMc.get(this);
@@ -171,6 +175,7 @@ public abstract class GuiIngameMixin {
             }
             if (HudCacheState.needsRefresh(dw, dh, world)) {
                 HudCacheState.setRenderingCache(true);
+                ComModBridge.setSuppressCrosshair(true);
                 try {
                     mFboBind.invoke(hudFbo, Boolean.TRUE);
                     HudCacheState.prepareTransparentFboPass();
@@ -183,6 +188,7 @@ public abstract class GuiIngameMixin {
                     HudCacheState.markRefreshed(dw, dh, world);
                     HudCacheState.recordRefresh(dw, dh);
                 } finally {
+                    ComModBridge.setSuppressCrosshair(false);
                     mFboBind.invoke(mainFbo, Boolean.TRUE);
                     HudCacheState.setRenderingCache(false);
                 }
@@ -206,8 +212,14 @@ public abstract class GuiIngameMixin {
             mGlDepthMask.invoke(null, Boolean.TRUE);
             mGlEnableAlpha.invoke(null);
             mGlEnableDepth.invoke(null);
+            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
+            org.lwjgl.opengl.GL11.glDepthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+            org.lwjgl.opengl.GL11.glDepthMask(true);
+            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_CULL_FACE);
             mGlBlendSep.invoke(null, Integer.valueOf(770), Integer.valueOf(771), Integer.valueOf(1), Integer.valueOf(0));
-            if (((Boolean) mShowCrosshair.invoke(this)).booleanValue()) {
+            if (ComModBridge.isCrosshairEnabled()) {
+                ComModBridge.renderComCrosshair(sw, sh, dw, dh);
+            } else if (((Boolean) mShowCrosshair.invoke(this)).booleanValue()) {
                 mBindTex.invoke(mGetTexMgr.invoke(mc), iconsTex);
                 mGlEnableBlend.invoke(null);
                 mGlBlendSep.invoke(null, Integer.valueOf(775), Integer.valueOf(769), Integer.valueOf(1), Integer.valueOf(0));
@@ -220,6 +232,7 @@ public abstract class GuiIngameMixin {
             renderExtras(mc, sh);
             ci.cancel();
         } catch (Throwable ex) {
+            ComModBridge.setSuppressCrosshair(false);
             HudCacheState.setRenderingCache(false);
             HudCacheState.logError("1.8.9", ex);
         }

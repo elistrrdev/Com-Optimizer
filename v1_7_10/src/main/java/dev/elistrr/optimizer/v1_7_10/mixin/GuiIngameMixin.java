@@ -107,6 +107,10 @@ public abstract class GuiIngameMixin {
         if (!enabled) {
             return;
         }
+        if (ComModBridge.isComGuiOpen()) {
+            HudCacheState.invalidate();
+            return;
+        }
         try {
             ensureInit();
             Object mc = fMc.get(this);
@@ -163,19 +167,27 @@ public abstract class GuiIngameMixin {
             int sh = ((Integer) mSrH.invoke(sr)).intValue();
             int texId = fFboTex.getInt(hudFbo);
             HudCacheState.drawCachedQuad(texId, sw, sh);
-            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_TEXTURE_BIT);
-            mBindTex.invoke(mGetTexMgr.invoke(mc), iconsTex);
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glAlphaFunc(GL11.GL_GREATER, 0.1f);
-            GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-            try {
-                GL14.glBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
-            } catch (Throwable ignored) {
-                GL11.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthMask(true);
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            if (ComModBridge.isCrosshairEnabled()) {
+                ComModBridge.renderComCrosshair(sw, sh, dw, dh);
+            } else {
+                GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_TEXTURE_BIT);
+                mBindTex.invoke(mGetTexMgr.invoke(mc), iconsTex);
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glEnable(GL11.GL_ALPHA_TEST);
+                GL11.glAlphaFunc(GL11.GL_GREATER, 0.1f);
+                GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+                try {
+                    GL14.glBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
+                } catch (Throwable ignored) {
+                    GL11.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                }
+                mDrawTextured.invoke(this, Integer.valueOf(sw / 2 - 7), Integer.valueOf(sh / 2 - 7), Integer.valueOf(0), Integer.valueOf(0), Integer.valueOf(16), Integer.valueOf(16));
+                GL11.glPopAttrib();
             }
-            mDrawTextured.invoke(this, Integer.valueOf(sw / 2 - 7), Integer.valueOf(sh / 2 - 7), Integer.valueOf(0), Integer.valueOf(0), Integer.valueOf(16), Integer.valueOf(16));
-            GL11.glPopAttrib();
             renderExtras(mc, sh);
             ci.cancel();
         } catch (Throwable ex) {

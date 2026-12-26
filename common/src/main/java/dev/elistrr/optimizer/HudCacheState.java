@@ -111,26 +111,29 @@ public final class HudCacheState {
         }
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_TEXTURE_BIT);
         GL11.glPushMatrix();
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glDisable(GL11.GL_DEPTH_TEST);
-        GL11.glDisable(GL11.GL_ALPHA_TEST);
-        GL11.glDepthMask(false);
-        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0.0f, 1.0f);
-        GL11.glVertex2f(0.0f, 0.0f);
-        GL11.glTexCoord2f(0.0f, 0.0f);
-        GL11.glVertex2f(0.0f, (float) scaledH);
-        GL11.glTexCoord2f(1.0f, 0.0f);
-        GL11.glVertex2f((float) scaledW, (float) scaledH);
-        GL11.glTexCoord2f(1.0f, 1.0f);
-        GL11.glVertex2f((float) scaledW, 0.0f);
-        GL11.glEnd();
-        GL11.glDepthMask(true);
-        GL11.glPopMatrix();
-        GL11.glPopAttrib();
+        try {
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDepthMask(false);
+            GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
+            GL11.glBegin(GL11.GL_QUADS);
+            GL11.glTexCoord2f(0.0f, 1.0f);
+            GL11.glVertex2f(0.0f, 0.0f);
+            GL11.glTexCoord2f(0.0f, 0.0f);
+            GL11.glVertex2f(0.0f, (float) scaledH);
+            GL11.glTexCoord2f(1.0f, 0.0f);
+            GL11.glVertex2f((float) scaledW, (float) scaledH);
+            GL11.glTexCoord2f(1.0f, 1.0f);
+            GL11.glVertex2f((float) scaledW, 0.0f);
+            GL11.glEnd();
+        } finally {
+            GL11.glDepthMask(true);
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+        }
     }
 }
