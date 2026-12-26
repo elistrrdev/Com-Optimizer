@@ -94,6 +94,7 @@ public final class HudCacheState {
 
     public static void prepareTransparentFboPass() {
         GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glColorMask(true, true, true, true);
         GL11.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glPopAttrib();
@@ -103,6 +104,22 @@ public final class HudCacheState {
         } catch (Throwable ignored) {
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
+    }
+
+    public static boolean applyCacheBlend(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) {
+        if (!rendering) {
+            return false;
+        }
+        int nextSrcA = srcRgb == GL11.GL_SRC_ALPHA ? GL11.GL_ONE : srcAlpha;
+        int nextDstA = (srcRgb == GL11.GL_SRC_ALPHA && dstRgb == GL11.GL_ONE_MINUS_SRC_ALPHA)
+            ? GL11.GL_ONE_MINUS_SRC_ALPHA
+            : (dstAlpha == GL11.GL_ZERO ? GL11.GL_ONE_MINUS_SRC_ALPHA : dstAlpha);
+        try {
+            GL14.glBlendFuncSeparate(srcRgb, dstRgb, nextSrcA, nextDstA);
+        } catch (Throwable ignored) {
+            GL11.glBlendFunc(srcRgb, dstRgb);
+        }
+        return true;
     }
 
     public static void drawCachedQuad(int texId, int scaledW, int scaledH) {

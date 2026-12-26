@@ -33,7 +33,8 @@
     "FontRendererMixin",
     "TextureManagerMixin",
     "RendererLivingEntityMixin",
-    "BlockModelRendererMixin"
+    "BlockModelRendererMixin",
+    "GlStateManagerMixin"
   ],
   "server": []
 }
