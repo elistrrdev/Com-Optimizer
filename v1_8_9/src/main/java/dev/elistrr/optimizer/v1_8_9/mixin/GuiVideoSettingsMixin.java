@@ -88,6 +88,7 @@ public abstract class GuiVideoSettingsMixin {
     private static Field fParticles;
     private static Field fAnaglyph;
     private static Field fFullscreen;
+    private static Field fMcFullscreen;
     private static Field fAdvTips;
     private static Field fShadows;
     private static Field fClouds;
@@ -176,6 +177,8 @@ public abstract class GuiVideoSettingsMixin {
         fParticles = avh.getField("aM");
         fAnaglyph = avh.getField("e");
         fFullscreen = avh.getField("s");
+        fMcFullscreen = ave.getDeclaredField("T");
+        fMcFullscreen.setAccessible(true);
         fAdvTips = avh.getField("y");
         fShadows = avh.getField("W");
         fClouds = avh.getField("h");
@@ -298,8 +301,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(64, 0, 2, bw, bh, "Chunk Updates: " + cfg.chunkUpdates);
                 addGridBtn(65, 1, 2, bw, bh, "Dynamic Updates: " + onOff(cfg.dynamicUpdates));
                 addGridBtn(66, 0, 3, bw, bh, "Render Regions: " + onOff(cfg.renderRegions));
-                addGridBtn(67, 1, 3, bw, bh, "Lazy Chunk Loading: " + onOff(cfg.lazyChunkLoading));
-                addGridBtn(68, 0, 4, bw, bh, "Smart Animations: " + onOff(cfg.smartAnimations));
+                addGridBtn(68, 1, 3, bw, bh, "Smart Animations: " + onOff(cfg.smartAnimations));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168, 200, 20, "Done", true);
             } else if (optPage == VideoPage.ANIMATIONS) {
                 addGridBtn(70, 0, 0, bw, bh, "Water Animated: " + onOff(cfg.waterAnimated));
@@ -331,7 +333,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(93, 1, 1, bw, bh, "Advanced Tooltips: " + onOff(fAdvTips.getBoolean(gs)));
                 addGridBtn(94, 0, 2, bw, bh, "Weather: " + onOff(cfg.weather));
                 addGridBtn(95, 1, 2, bw, bh, "Time: " + mode3(cfg.timeMode, "Default", "Day Only", "Night Only"));
-                addGridBtn(96, 0, 3, bw, bh, "Fullscreen: " + onOff(fFullscreen.getBoolean(gs)));
+                addGridBtn(96, 0, 3, bw, bh, "Fullscreen: " + onOff(fMcFullscreen.getBoolean(getMc())));
                 addGridBtn(97, 1, 3, bw, bh, "Fullscreen Mode: " + (ComModBridge.borderlessFullscreen() ? "Borderless" : "Default"));
                 addGridBtn(98, 0, 4, bw, bh, "3D Anaglyph: " + onOff(fAnaglyph.getBoolean(gs)));
                 addGridBtn(99, 1, 4, bw, bh, "Autosave: " + cfg.autosaveMinutes + "min");
@@ -484,6 +486,7 @@ public abstract class GuiVideoSettingsMixin {
                 mSaveOptions.invoke(gs);
                 cfg.save();
                 if (optPage == VideoPage.MAIN) {
+                    optKeepPage = false;
                     mDisplayGui.invoke(getMc(), fParent.get(this));
                 } else {
                     optPage = VideoPage.MAIN;
@@ -650,7 +653,6 @@ public abstract class GuiVideoSettingsMixin {
                 case 64: cfg.chunkUpdates = cfg.chunkUpdates >= 5 ? 1 : cfg.chunkUpdates + 1; break;
                 case 65: cfg.dynamicUpdates = !cfg.dynamicUpdates; break;
                 case 66: cfg.renderRegions = !cfg.renderRegions; break;
-                case 67: cfg.lazyChunkLoading = !cfg.lazyChunkLoading; break;
                 case 68: cfg.smartAnimations = !cfg.smartAnimations; break;
 
                 case 70: cfg.waterAnimated = !cfg.waterAnimated; break;
@@ -682,9 +684,14 @@ public abstract class GuiVideoSettingsMixin {
                 case 94: cfg.weather = !cfg.weather; break;
                 case 95: cfg.timeMode = (cfg.timeMode + 1) % 3; break;
                 case 96:
+                    optKeepPage = true;
                     mToggleFullscreen.invoke(getMc());
+                    fFullscreen.setBoolean(gs, fMcFullscreen.getBoolean(getMc()));
                     break;
-                case 97: ComModBridge.setBorderlessFullscreen(!ComModBridge.borderlessFullscreen()); break;
+                case 97:
+                    optKeepPage = true;
+                    ComModBridge.setBorderlessFullscreen(!ComModBridge.borderlessFullscreen());
+                    break;
                 case 98: fAnaglyph.setBoolean(gs, !fAnaglyph.getBoolean(gs)); break;
                 case 99: cfg.autosaveMinutes = cfg.autosaveMinutes >= 30 ? 3 : (cfg.autosaveMinutes == 3 ? 6 : (cfg.autosaveMinutes == 6 ? 15 : 30)); break;
                 case 100: cfg.screenshotSize = cfg.screenshotSize >= 4 ? 1 : cfg.screenshotSize + 1; break;

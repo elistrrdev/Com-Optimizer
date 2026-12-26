@@ -27,6 +27,8 @@ public abstract class MinecraftMixin {
     private static boolean optFieldsInit = false;
     private static boolean optConfigInit = false;
     private static boolean optPerspectiveWasDown = false;
+    private static String optLastLazyMode = null;
+    private static String optLastFpsMode = null;
     private static long optLastTickMs = 0L;
     private static long optLastSpikeLogMs = 0L;
     private static Field fWorld;
@@ -34,6 +36,9 @@ public abstract class MinecraftMixin {
     private static Field fScreen;
     private static Field fGameDir;
     private static Field fGs;
+    private static Field fMaxFps;
+    private static Field fRenderGlobal;
+    private static Method mLoadRenderers;
     private static Field fPerspectiveKey;
     private static Field fSneakKey;
     private static Field fThirdPerson;
@@ -64,6 +69,9 @@ public abstract class MinecraftMixin {
         fScreen = mcCls.getField("n");
         fGameDir = mcCls.getField("w");
         fGs = mcCls.getField("u");
+        fMaxFps = gsCls.getField("h");
+        fRenderGlobal = mcCls.getField("g");
+        mLoadRenderers = Class.forName("bma").getMethod("a");
         fPerspectiveKey = gsCls.getField("ak");
         fSneakKey = gsCls.getField("Z");
         fThirdPerson = gsCls.getField("aw");
@@ -132,8 +140,12 @@ public abstract class MinecraftMixin {
 
             if (fWorld.get(this) == null || fScreen.get(this) != null) {
                 optPerspectiveWasDown = false;
+                if (fWorld.get(this) != null) {
+                    checkLazyChunkReload();
+                }
                 return;
             }
+            checkLazyChunkReload();
             if (DynamicLights.shouldUpdate(OptimizerConfig.get().dynamicLights)) {
                 Object player = fPlayer.get(this);
                 int count = 0;
@@ -206,6 +218,23 @@ public abstract class MinecraftMixin {
         FrameProfiler.endTick();
     }
 
+    private void checkLazyChunkReload() {
+        try {
+            String curLazy = ComModBridge.lazyChunkMode();
+            if (optLastLazyMode == null) {
+                optLastLazyMode = curLazy;
+            } else if (!optLastLazyMode.equals(curLazy)) {
+                optLastLazyMode = curLazy;
+                Object rg = fRenderGlobal.get(this);
+                if (rg != null) {
+                    mLoadRenderers.invoke(rg);
+                    OptimizerDebug.log("1.7.10 lazy chunk mode changed -> " + curLazy + " (reloaded chunks)");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Inject(method = "h()I", at = @At("HEAD"), cancellable = true, remap = false)
     private void optLimitFps(CallbackInfoReturnable<Integer> cir) {
         try {
@@ -214,8 +243,12 @@ public abstract class MinecraftMixin {
                 cir.setReturnValue(Integer.valueOf(ComModBridge.maxUnfocusedFps()));
                 return;
             }
-            if (fWorld.get(this) == null && fScreen.get(this) != null && ComModBridge.limitMenuFps()) {
-                cir.setReturnValue(Integer.valueOf(ComModBridge.maxMenuFps()));
+            if (fWorld.get(this) == null && fScreen.get(this) != null) {
+                if (ComModBridge.limitMenuFps()) {
+                    cir.setReturnValue(Integer.valueOf(ComModBridge.maxMenuFps()));
+                } else {
+                    cir.setReturnValue(Integer.valueOf(fMaxFps.getInt(fGs.get(this))));
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -240,6 +273,24 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "g()V", at = @At("HEAD"), remap = false)
     private void optSmoothFps(CallbackInfo ci) {
+        try {
+            ensureFields();
+            String mode = "normal";
+            if (!Display.isActive() && ComModBridge.limitUnfocusedFps()) {
+                int target = ComModBridge.maxUnfocusedFps();
+                mode = "unfocused:" + target;
+                Display.sync(target);
+            } else if (fWorld.get(this) == null && fScreen.get(this) != null && ComModBridge.limitMenuFps()) {
+                int target = ComModBridge.maxMenuFps();
+                mode = "menu:" + target;
+                Display.sync(target);
+            }
+            if (!mode.equals(optLastFpsMode)) {
+                optLastFpsMode = mode;
+                OptimizerDebug.log("1.7.10 fpsLimit -> " + mode);
+            }
+        } catch (Throwable ignored) {
+        }
         Lagometer.recordFrame();
         FastRenderHelper.syncHints();
         if (OptimizerConfig.get().smoothFps) {

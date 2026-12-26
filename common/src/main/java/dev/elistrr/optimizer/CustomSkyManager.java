@@ -13,6 +13,8 @@ public final class CustomSkyManager {
     private static final class SkyLayer {
         String source;
         int textureId = -1;
+        int texW = 0;
+        int texH = 0;
         int startFadeIn = -1;
         int endFadeIn = -1;
         int startFadeOut = -1;
@@ -167,47 +169,57 @@ public final class CustomSkyManager {
     }
 
     private static void drawSkyBox(SkyLayer l, float alpha, float celestialAngle) {
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_TEXTURE_BIT);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_POLYGON_BIT);
         GL11.glPushMatrix();
         GL11.glDisable(GL11.GL_FOG);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
         GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glDepthMask(false);
         applyBlend(l.blend, alpha);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, l.textureId);
         if (l.rotate) {
-            float angle = celestialAngle * 360.0f * l.speed;
-            GL11.glRotatef(angle, l.axisX, l.axisY, l.axisZ);
+            float axisLenSq = l.axisX * l.axisX + l.axisY * l.axisY + l.axisZ * l.axisZ;
+            if (axisLenSq > 1.0e-6f) {
+                float angle = celestialAngle * 360.0f * l.speed;
+                GL11.glRotatef(angle, l.axisX, l.axisY, l.axisZ);
+            }
         }
-        for (int face = 0; face < 6; face++) {
-            GL11.glPushMatrix();
-            if (face == 1) GL11.glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-            if (face == 2) GL11.glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-            if (face == 3) GL11.glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-            if (face == 4) GL11.glRotatef(90.0f, 0.0f, 0.0f, 1.0f);
-            if (face == 5) GL11.glRotatef(-90.0f, 0.0f, 0.0f, 1.0f);
-            float u0 = (face % 3) / 3.0f;
-            float v0 = (face / 3) / 2.0f;
-            float u1 = u0 + 1.0f / 3.0f;
-            float v1 = v0 + 0.5f;
-            float s = 100.0f;
-            GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(u0, v0);
-            GL11.glVertex3f(-s, -s, -s);
-            GL11.glTexCoord2f(u0, v1);
-            GL11.glVertex3f(-s, -s, s);
-            GL11.glTexCoord2f(u1, v1);
-            GL11.glVertex3f(s, -s, s);
-            GL11.glTexCoord2f(u1, v0);
-            GL11.glVertex3f(s, -s, -s);
-            GL11.glEnd();
-            GL11.glPopMatrix();
-        }
+        float du = l.texW > 0 ? 0.5f / (float) l.texW : 0.0f;
+        float dv = l.texH > 0 ? 0.5f / (float) l.texH : 0.0f;
+        float s = 100.0f;
+        GL11.glBegin(GL11.GL_QUADS);
+        emitTile(0, du, dv, -s, -s, -s, s, -s, -s, s, -s, s, -s, -s, s);
+        emitTile(1, du, dv, -s, s, s, s, s, s, s, s, -s, -s, s, -s);
+        emitTile(4, du, dv, -s, s, -s, s, s, -s, s, -s, -s, -s, -s, -s);
+        emitTile(5, du, dv, s, s, -s, s, s, s, s, -s, s, s, -s, -s);
+        emitTile(2, du, dv, s, s, s, -s, s, s, -s, -s, s, s, -s, s);
+        emitTile(3, du, dv, -s, s, s, -s, s, -s, -s, -s, -s, -s, -s, s);
+        GL11.glEnd();
         GL11.glDepthMask(true);
         GL11.glPopMatrix();
         GL11.glPopAttrib();
+    }
+
+    private static void emitTile(int tile, float du, float dv,
+                                 float x0, float y0, float z0,
+                                 float x1, float y1, float z1,
+                                 float x2, float y2, float z2,
+                                 float x3, float y3, float z3) {
+        float u0 = (tile % 3) / 3.0f + du;
+        float v0 = (tile / 3) / 2.0f + dv;
+        float u1 = ((tile % 3) + 1) / 3.0f - du;
+        float v1 = ((tile / 3) + 1) / 2.0f - dv;
+        GL11.glTexCoord2f(u0, v0);
+        GL11.glVertex3f(x0, y0, z0);
+        GL11.glTexCoord2f(u1, v0);
+        GL11.glVertex3f(x1, y1, z1);
+        GL11.glTexCoord2f(u1, v1);
+        GL11.glVertex3f(x2, y2, z2);
+        GL11.glTexCoord2f(u0, v1);
+        GL11.glVertex3f(x3, y3, z3);
     }
 
     private static void applyBlend(int blend, float alpha) {
@@ -273,6 +285,7 @@ public final class CustomSkyManager {
         BufferedImage img = PackResourceReader.readImage(l.source);
         if (img == null) {
             l.failed = true;
+            OptimizerDebug.log("CustomSky failed load: " + l.source);
             return;
         }
         int w = img.getWidth();
@@ -296,6 +309,9 @@ public final class CustomSkyManager {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, 0x812F);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
         l.textureId = id;
+        l.texW = w;
+        l.texH = h;
+        OptimizerDebug.log("CustomSky loaded " + l.source + " " + w + "x" + h + " blend=" + l.blend + " rotate=" + l.rotate);
     }
 
     private static float computeFade(SkyLayer l, int timeOfDay) {

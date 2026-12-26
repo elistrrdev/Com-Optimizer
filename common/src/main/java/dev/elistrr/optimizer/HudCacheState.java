@@ -11,8 +11,55 @@ public final class HudCacheState {
     private static Object cachedWorld = null;
     private static boolean rendering = false;
     private static boolean hasValidFrame = false;
+    private static boolean lastEnabled = false;
+    private static long lastStatsLogMs = 0L;
+    private static long lastErrLogMs = 0L;
+    private static int refreshCount = 0;
+    private static int hitCount = 0;
 
     private HudCacheState() {
+    }
+
+    public static void logToggle(boolean enabled) {
+        if (enabled != lastEnabled) {
+            lastEnabled = enabled;
+            OptimizerDebug.log("HUD cache " + (enabled ? "enabled" : "disabled"));
+            if (!enabled) {
+                invalidate();
+            }
+        }
+    }
+
+    public static void logError(String tag, Throwable ex) {
+        long now = System.currentTimeMillis();
+        if (now - lastErrLogMs > 3000L) {
+            lastErrLogMs = now;
+            OptimizerDebug.log(tag + " hudCache error: " + ex);
+        }
+    }
+
+    public static void recordHit(int w, int h) {
+        hitCount++;
+        flushStats(w, h);
+    }
+
+    public static void recordRefresh(int w, int h) {
+        refreshCount++;
+        flushStats(w, h);
+    }
+
+    private static void flushStats(int w, int h) {
+        long now = System.currentTimeMillis();
+        if (lastStatsLogMs == 0L) {
+            lastStatsLogMs = now;
+            return;
+        }
+        if (now - lastStatsLogMs >= 5000L) {
+            OptimizerDebug.log("HUD cache stats " + w + "x" + h + " refreshes=" + refreshCount + " hits=" + hitCount);
+            refreshCount = 0;
+            hitCount = 0;
+            lastStatsLogMs = now;
+        }
     }
 
     public static boolean isRenderingCache() {
@@ -46,8 +93,10 @@ public final class HudCacheState {
     }
 
     public static void prepareTransparentFboPass() {
+        GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT);
         GL11.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glPopAttrib();
         GL11.glEnable(GL11.GL_BLEND);
         try {
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);

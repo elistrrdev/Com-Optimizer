@@ -221,7 +221,31 @@ public final class ComModBridge {
                     fBorderlessFullscreen.setBoolean(s, borderless);
                     Class<?> rt = Class.forName("dev.elistrr.com.ComRuntime");
                     rt.getMethod("requestFullscreenRefresh").invoke(null);
+                    Object pm = mGetProfiles.invoke(null);
+                    if (pm != null) {
+                        pm.getClass().getMethod("saveDefaultStore").invoke(pm);
+                    }
                 }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static Method mSetSuppressCrosshair = null;
+    private static boolean suppressLookupDone = false;
+
+    public static void setSuppressCrosshair(boolean value) {
+        if (!suppressLookupDone) {
+            suppressLookupDone = true;
+            try {
+                Class<?> gs = Class.forName("dev.elistrr.com.render.ComGuiState");
+                mSetSuppressCrosshair = gs.getMethod("setSuppressCrosshair", boolean.class);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (mSetSuppressCrosshair != null) {
+            try {
+                mSetSuppressCrosshair.invoke(null, Boolean.valueOf(value));
             } catch (Throwable ignored) {
             }
         }
