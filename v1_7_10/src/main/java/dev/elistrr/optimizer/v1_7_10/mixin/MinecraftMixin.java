@@ -2,17 +2,22 @@ package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.DynamicLights;
+import dev.elistrr.optimizer.FastRenderHelper;
 import dev.elistrr.optimizer.Lagometer;
+import dev.elistrr.optimizer.MsaaDisplayHelper;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.WinMouseState;
 import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
+import org.lwjgl.LWJGLException;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.PixelFormat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -223,9 +228,25 @@ public abstract class MinecraftMixin {
         }
     }
 
+    @Redirect(
+        method = "ag()V",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;create(Lorg/lwjgl/opengl/PixelFormat;)V"),
+        remap = false
+    )
+    private void optCreateDisplayMsaa(PixelFormat fmt) throws LWJGLException {
+        File dir = null;
+        try {
+            ensureFields();
+            dir = (File) fGameDir.get(this);
+        } catch (Throwable ignored) {
+        }
+        MsaaDisplayHelper.createDisplay(fmt, dir);
+    }
+
     @Inject(method = "g()V", at = @At("HEAD"), remap = false)
     private void optSmoothFps(CallbackInfo ci) {
         Lagometer.recordFrame();
+        FastRenderHelper.syncHints();
         if (OptimizerConfig.get().smoothFps) {
             GL11.glFlush();
         }

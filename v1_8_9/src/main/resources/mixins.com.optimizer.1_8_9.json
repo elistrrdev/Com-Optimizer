@@ -23,7 +23,12 @@
     "MinecraftServerMixin",
     "RenderEntityItemMixin",
     "ScreenShotHelperMixin",
-    "GuiOverlayDebugMixin"
+    "GuiOverlayDebugMixin",
+    "BiomeGenSwampMixin",
+    "BiomeColorHelperMixin",
+    "AmbientOcclusionFaceMixin",
+    "OpenGlHelperMixin",
+    "VboRenderListMixin"
   ],
   "server": []
 }

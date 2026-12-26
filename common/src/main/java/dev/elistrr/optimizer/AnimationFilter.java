@@ -73,6 +73,8 @@ public final class AnimationFilter {
                 return cfg.portalParticles;
             case 26:
                 return cfg.flameAnimated;
+            case 27:
+                return cfg.lavaAnimated;
             case 30:
                 return cfg.redstoneAnimated;
             case 39:
@@ -112,6 +114,9 @@ public final class AnimationFilter {
         }
         if ("flame".equals(name)) {
             return cfg.flameAnimated;
+        }
+        if ("lava".equals(name)) {
+            return cfg.lavaAnimated;
         }
         if ("reddust".equals(name)) {
             return cfg.redstoneAnimated;

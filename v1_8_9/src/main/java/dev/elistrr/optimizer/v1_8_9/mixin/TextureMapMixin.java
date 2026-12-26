@@ -2,6 +2,7 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 
 import dev.elistrr.optimizer.AnimationFilter;
 import dev.elistrr.optimizer.OptimizerConfig;
+import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.TextureQuality;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,6 +16,7 @@ import java.util.List;
 @Mixin(targets = "bmh", remap = false)
 public abstract class TextureMapMixin {
     private static boolean optInit = false;
+    private static boolean optErrorLogged = false;
     private static Field fAnimated;
     private static Field fMipmap;
     private static Method mGetTexId;
@@ -34,7 +36,8 @@ public abstract class TextureMapMixin {
         fMipmap = bmh.getDeclaredField("n");
         fMipmap.setAccessible(true);
         mGetTexId = bmh.getMethod("b");
-        mBindTex = bml.getMethod("b", int.class);
+        mBindTex = bml.getDeclaredMethod("b", int.class);
+        mBindTex.setAccessible(true);
         mGetIconName = bmi.getMethod("i");
         mUpdateSprite = bmi.getMethod("j");
         optInit = true;
@@ -69,7 +72,11 @@ public abstract class TextureMapMixin {
                 }
             }
             ci.cancel();
-        } catch (Throwable ignored) {
+        } catch (Throwable ex) {
+            if (!optErrorLogged) {
+                optErrorLogged = true;
+                OptimizerDebug.log("1.8.9 TextureMapMixin error: " + ex);
+            }
             if (!cfg.terrainAnimated && !cfg.texturesAnimated) {
                 ci.cancel();
             }

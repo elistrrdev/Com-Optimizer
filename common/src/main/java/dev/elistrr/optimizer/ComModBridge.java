@@ -19,6 +19,7 @@ public final class ComModBridge {
     private static Field fHudCaching;
     private static Field fUseParticlePhysics;
     private static Field fFixF3Allocation;
+    private static Field fBorderlessFullscreen;
     private static long lastRefreshMs = 0L;
     private static Object cachedSettings = null;
 
@@ -55,6 +56,7 @@ public final class ComModBridge {
                 fHudCaching = csCls.getField("hudCaching");
                 fUseParticlePhysics = csCls.getField("useParticlePhysics");
                 fFixF3Allocation = csCls.getField("fixF3AllocationRateTracker");
+                fBorderlessFullscreen = csCls.getField("borderlessFullscreen");
                 OptimizerDebug.log("ComModBridge linked to Com-Mod settings");
             }
             Object pm = mGetProfiles.invoke(null);
@@ -196,5 +198,32 @@ public final class ComModBridge {
             }
         }
         return true;
+    }
+
+    public static boolean borderlessFullscreen() {
+        Object s = getComSettings();
+        if (s != null) {
+            try {
+                return fBorderlessFullscreen.getBoolean(s);
+            } catch (Throwable ignored) {
+            }
+        }
+        return OptimizerConfig.get().fullscreenMode == 1;
+    }
+
+    public static void setBorderlessFullscreen(boolean borderless) {
+        OptimizerConfig.get().fullscreenMode = borderless ? 1 : 0;
+        Object s = getComSettings();
+        if (s != null) {
+            try {
+                boolean prev = fBorderlessFullscreen.getBoolean(s);
+                if (prev != borderless) {
+                    fBorderlessFullscreen.setBoolean(s, borderless);
+                    Class<?> rt = Class.forName("dev.elistrr.com.ComRuntime");
+                    rt.getMethod("requestFullscreenRefresh").invoke(null);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 }

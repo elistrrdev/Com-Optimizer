@@ -28,7 +28,10 @@
     "EntityFXMixin",
     "MinecraftServerMixin",
     "RenderItemMixin",
-    "ScreenShotHelperMixin"
+    "ScreenShotHelperMixin",
+    "BiomeGenSwampMixin",
+    "BlockGrassMixin",
+    "OpenGlHelperMixin"
   ],
   "server": []
 }

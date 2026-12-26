@@ -1,5 +1,6 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
+import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.VideoPage;
@@ -178,7 +179,7 @@ public abstract class GuiVideoSettingsMixin {
         fMipmap = bbj.getField("H");
         fAniso = bbj.getField("I");
         fHeldTips = bbj.getField("B");
-        fDebugProfiler = bbj.getField("ay");
+        fDebugProfiler = bbj.getField("aB");
         reflInit = true;
     }
 
@@ -209,6 +210,14 @@ public abstract class GuiVideoSettingsMixin {
         addBtn(id, x, y, w, h, label, true);
     }
 
+    private void addGridBtnDis(int id, int col, int row, int w, int h, String label) throws Exception {
+        int sw = fWidth.getInt(this);
+        int sh = fHeight.getInt(this);
+        int x = sw / 2 - 155 + col * 160;
+        int y = sh / 6 + 21 * row - 12;
+        addBtn(id, x, y, w, h, label, false);
+    }
+
     private void rebuildButtons() {
         try {
             ensureRefl();
@@ -226,15 +235,15 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(2, 1, 0, bw, bh, renderDistLabel(fRd.getInt(gs)));
                 addGridBtn(3, 0, 1, bw, bh, "Smooth Lighting: " + aoLabel(fAo.getInt(gs)));
                 addGridBtn(4, 1, 1, bw, bh, maxFpsLabel(fMaxFps.getInt(gs), fVsync.getBoolean(gs)));
-                addGridBtn(5, 0, 2, bw, bh, "Smooth Lighting Level: " + (cfg.smoothLightingLevel <= 0.01f ? "OFF" : Math.round(cfg.smoothLightingLevel * 100.0f) + "%"));
+                addGridBtnDis(5, 0, 2, bw, bh, "Smooth Lighting Level: " + (cfg.smoothLightingLevel <= 0.01f ? "OFF" : Math.round(cfg.smoothLightingLevel * 100.0f) + "%"));
                 addGridBtn(6, 1, 2, bw, bh, "View Bobbing: " + onOff(fBob.getBoolean(gs)));
                 addGridBtn(7, 0, 3, bw, bh, "GUI Scale: " + guiScaleLabel(fGuiScale.getInt(gs)));
                 addGridBtn(8, 1, 3, bw, bh, "Advanced OpenGL: " + onOff(fAdvOpenGl.getBoolean(gs)));
                 addGridBtn(9, 0, 4, bw, bh, brightnessLabel(fGamma.getFloat(gs)));
-                addGridBtn(10, 1, 4, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
+                addGridBtnDis(10, 1, 4, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
                 addGridBtn(11, 0, 5, bw, bh, "Dynamic Lights: " + mode3(cfg.dynamicLights, "OFF", "Fast", "Fancy"));
                 addGridBtn(12, 1, 5, bw, bh, "Dynamic FOV: " + onOff(cfg.dynamicFov));
-                addGridBtn(PAGE_SHADERS, 0, 6, bw, bh, "Shaders...");
+                addGridBtnDis(PAGE_SHADERS, 0, 6, bw, bh, "Shaders...");
                 addGridBtn(PAGE_QUALITY, 1, 6, bw, bh, "Quality...");
                 addGridBtn(PAGE_DETAILS, 0, 7, bw, bh, "Details...");
                 addGridBtn(PAGE_PERFORMANCE, 1, 7, bw, bh, "Performance...");
@@ -252,12 +261,12 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(27, 1, 3, bw, bh, "Show Capes: " + onOff(fShowCape.getBoolean(gs)));
                 addGridBtn(28, 0, 4, bw, bh, "Fog: " + mode3(cfg.fogMode, "OFF", "Fast", "Fancy"));
                 addGridBtn(29, 1, 4, bw, bh, "Fog Start: " + String.format("%.1f", cfg.fogStart));
-                addGridBtn(30, 0, 5, bw, bh, "Translucent Blocks: " + mode3(cfg.translucentBlocks, "Default", "Fast", "Fancy"));
+                addGridBtnDis(30, 0, 5, bw, bh, "Translucent Blocks: " + mode3(cfg.translucentBlocks, "Default", "Fast", "Fancy"));
                 addGridBtn(31, 1, 5, bw, bh, "Held Item Tooltips: " + onOff(fHeldTips.getBoolean(gs)));
                 addGridBtn(32, 0, 6, bw, bh, "Dropped Items: " + mode3(cfg.droppedItems, "Default", "Fast", "Fancy"));
                 addGridBtn(33, 1, 6, bw, bh, "Entity Shadows: " + onOff(cfg.entityShadows));
                 addGridBtn(34, 0, 7, bw, bh, "Vignette: " + mode3(cfg.vignetteMode, "Default", "Fast", "Fancy"));
-                addGridBtn(35, 1, 7, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
+                addGridBtnDis(35, 1, 7, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
                 addGridBtn(36, 0, 8, bw, bh, "Swamp Colors: " + onOff(cfg.swampColors));
                 addGridBtn(37, 1, 8, bw, bh, "Smooth Biomes: " + onOff(cfg.smoothBiomes));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168 + 11, 200, 20, "Done", true);
@@ -265,30 +274,30 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(40, 0, 0, bw, bh, "Mipmap Levels: " + mipmapLabel(fMipmap.getInt(gs)));
                 addGridBtn(41, 1, 0, bw, bh, "Mipmap Type: " + mode4(cfg.mipmapType, "Nearest", "Linear", "Bilinear", "Trilinear"));
                 addGridBtn(42, 0, 1, bw, bh, "Anisotropic Filtering: " + (fAniso.getInt(gs) == 0 ? "OFF" : fAniso.getInt(gs) + "x"));
-                addGridBtn(43, 1, 1, bw, bh, "Antialiasing: " + (cfg.antialiasing == 0 ? "OFF" : cfg.antialiasing + "x"));
+                addGridBtn(43, 1, 1, bw, bh, "Antialiasing: " + (cfg.antialiasing == 0 ? "OFF" : cfg.antialiasing + "x") + " (Restart)");
                 addGridBtn(44, 0, 2, bw, bh, "Clear Water: " + onOff(cfg.clearWater));
-                addGridBtn(45, 1, 2, bw, bh, "Random Entities: " + onOff(cfg.randomEntities));
-                addGridBtn(46, 0, 3, bw, bh, "Better Grass: " + mode3(cfg.betterGrass, "OFF", "Fast", "Fancy"));
-                addGridBtn(47, 1, 3, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
-                addGridBtn(48, 0, 4, bw, bh, "Custom Fonts: " + onOff(cfg.customFonts));
-                addGridBtn(49, 1, 4, bw, bh, "Custom Colors: " + onOff(cfg.customColors));
-                addGridBtn(50, 0, 5, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
-                addGridBtn(51, 1, 5, bw, bh, "Natural Textures: " + onOff(cfg.naturalTextures));
-                addGridBtn(52, 0, 6, bw, bh, "Custom Sky: " + onOff(cfg.customSky));
-                addGridBtn(53, 1, 6, bw, bh, "Custom Items: " + onOff(cfg.customItems));
-                addGridBtn(54, 0, 7, bw, bh, "Custom Entity Models: " + onOff(cfg.customEntityModels));
-                addGridBtn(55, 1, 7, bw, bh, "Custom GUIs: " + onOff(cfg.customGuis));
-                addGridBtn(56, 0, 8, bw, bh, "Emissive Textures: " + onOff(cfg.emissiveTextures));
+                addGridBtnDis(45, 1, 2, bw, bh, "Random Entities: " + onOff(cfg.randomEntities));
+                addGridBtnDis(46, 0, 3, bw, bh, "Better Grass: " + mode3(cfg.betterGrass, "OFF", "Fast", "Fancy"));
+                addGridBtnDis(47, 1, 3, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
+                addGridBtnDis(48, 0, 4, bw, bh, "Custom Fonts: " + onOff(cfg.customFonts));
+                addGridBtnDis(49, 1, 4, bw, bh, "Custom Colors: " + onOff(cfg.customColors));
+                addGridBtnDis(50, 0, 5, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
+                addGridBtnDis(51, 1, 5, bw, bh, "Natural Textures: " + onOff(cfg.naturalTextures));
+                addGridBtnDis(52, 0, 6, bw, bh, "Custom Sky: " + onOff(cfg.customSky));
+                addGridBtnDis(53, 1, 6, bw, bh, "Custom Items: " + onOff(cfg.customItems));
+                addGridBtnDis(54, 0, 7, bw, bh, "Custom Entity Models: " + onOff(cfg.customEntityModels));
+                addGridBtnDis(55, 1, 7, bw, bh, "Custom GUIs: " + onOff(cfg.customGuis));
+                addGridBtnDis(56, 0, 8, bw, bh, "Emissive Textures: " + onOff(cfg.emissiveTextures));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168 + 11, 200, 20, "Done", true);
             } else if (optPage == VideoPage.PERFORMANCE) {
                 addGridBtn(60, 0, 0, bw, bh, "Smooth FPS: " + onOff(cfg.smoothFps));
                 addGridBtn(61, 1, 0, bw, bh, "Smooth World: " + onOff(cfg.smoothWorld));
                 addGridBtn(62, 0, 1, bw, bh, "Fast Render: " + onOff(cfg.fastRender));
                 addGridBtn(63, 1, 1, bw, bh, "Fast Math: " + onOff(cfg.fastMath));
-                addGridBtn(64, 0, 2, bw, bh, "Chunk Updates: " + cfg.chunkUpdates);
-                addGridBtn(65, 1, 2, bw, bh, "Dynamic Updates: " + onOff(cfg.dynamicUpdates));
-                addGridBtn(66, 0, 3, bw, bh, "Render Regions: " + onOff(cfg.renderRegions));
-                addGridBtn(67, 1, 3, bw, bh, "Lazy Chunk Loading: " + onOff(cfg.lazyChunkLoading));
+                addGridBtnDis(64, 0, 2, bw, bh, "Chunk Updates: " + cfg.chunkUpdates);
+                addGridBtnDis(65, 1, 2, bw, bh, "Dynamic Updates: " + onOff(cfg.dynamicUpdates));
+                addGridBtnDis(66, 0, 3, bw, bh, "Render Regions: " + onOff(cfg.renderRegions));
+                addGridBtnDis(67, 1, 3, bw, bh, "Lazy Chunk Loading: " + onOff(cfg.lazyChunkLoading));
                 addGridBtn(68, 0, 4, bw, bh, "Smart Animations: " + onOff(cfg.smartAnimations));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168, 200, 20, "Done", true);
             } else if (optPage == VideoPage.ANIMATIONS) {
@@ -322,7 +331,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(94, 0, 2, bw, bh, "Weather: " + onOff(cfg.weather));
                 addGridBtn(95, 1, 2, bw, bh, "Time: " + mode3(cfg.timeMode, "Default", "Day Only", "Night Only"));
                 addGridBtn(96, 0, 3, bw, bh, "Fullscreen: " + onOff(fFullscreen.getBoolean(gs)));
-                addGridBtn(97, 1, 3, bw, bh, "Fullscreen Mode: " + (cfg.fullscreenMode == 0 ? "Default" : "Borderless"));
+                addGridBtn(97, 1, 3, bw, bh, "Fullscreen Mode: " + (ComModBridge.borderlessFullscreen() ? "Borderless" : "Default"));
                 addGridBtn(98, 0, 4, bw, bh, "3D Anaglyph: " + onOff(fAnaglyph.getBoolean(gs)));
                 addGridBtn(99, 1, 4, bw, bh, "Autosave: " + cfg.autosaveMinutes + "min");
                 addGridBtn(100, 0, 5, bw, bh, "Screenshot Size: " + (cfg.screenshotSize == 1 ? "Default" : cfg.screenshotSize + "x"));
@@ -566,6 +575,7 @@ public abstract class GuiVideoSettingsMixin {
                     break;
 
                 case 41: cfg.mipmapType = (cfg.mipmapType + 1) % 4; break;
+                case 43: cfg.antialiasing = cfg.antialiasing >= 16 ? 0 : (cfg.antialiasing == 0 ? 2 : cfg.antialiasing * 2); break;
                 case 44: cfg.clearWater = !cfg.clearWater; break;
                 case 45: cfg.randomEntities = !cfg.randomEntities; break;
                 case 46: cfg.betterGrass = (cfg.betterGrass + 1) % 3; break;
@@ -621,7 +631,7 @@ public abstract class GuiVideoSettingsMixin {
                 case 96:
                     mToggleFullscreen.invoke(getMc());
                     break;
-                case 97: cfg.fullscreenMode = (cfg.fullscreenMode + 1) % 2; break;
+                case 97: ComModBridge.setBorderlessFullscreen(!ComModBridge.borderlessFullscreen()); break;
                 case 98: fAnaglyph.setBoolean(gs, !fAnaglyph.getBoolean(gs)); break;
                 case 99: cfg.autosaveMinutes = cfg.autosaveMinutes >= 30 ? 3 : (cfg.autosaveMinutes == 3 ? 6 : (cfg.autosaveMinutes == 6 ? 15 : 30)); break;
                 case 100: cfg.screenshotSize = cfg.screenshotSize >= 4 ? 1 : cfg.screenshotSize + 1; break;
