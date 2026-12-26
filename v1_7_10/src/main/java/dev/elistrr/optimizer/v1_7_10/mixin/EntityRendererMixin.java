@@ -2,6 +2,7 @@ package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityRendererMixin {
     private static int lastLoggedFogMode = -1;
     private static float lastLoggedFogStart = -1.0f;
+
+    @Inject(method = "a(FJ)V", at = @At("HEAD"), remap = false)
+    private void optProfileWorldPre(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        FrameProfiler.beginWorld();
+    }
+
+    @Inject(method = "a(FJ)V", at = @At("RETURN"), remap = false)
+    private void optProfileWorldPost(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        FrameProfiler.endWorld();
+    }
 
     @Inject(method = "e(F)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optRenderRainSnow(float partialTicks, CallbackInfo ci) {

@@ -41,8 +41,23 @@ public final class OptiFineCapeManager {
         return PENDING.remove(username);
     }
 
+    private static boolean isValidUsername(String username) {
+        int len = username.length();
+        if (len < 1 || len > 16) {
+            return false;
+        }
+        for (int i = 0; i < len; i++) {
+            char c = username.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static void request(final String username) {
-        if (username == null || username.isEmpty()) {
+        if (username == null || !isValidUsername(username)) {
             return;
         }
         if (!REQUESTED.add(username)) {
@@ -52,9 +67,6 @@ public final class OptiFineCapeManager {
             @Override
             public void run() {
                 BufferedImage img = fetch("http://s.optifine.net/capes/" + username + ".png");
-                if (img == null) {
-                    img = fetch("https://s.optifine.net/capes/" + username + ".png");
-                }
                 if (img != null) {
                     PENDING.put(username, normalizeCape(img));
                     OptimizerDebug.log("OptiFine cape loaded for " + username + " (" + img.getWidth() + "x" + img.getHeight() + ")");

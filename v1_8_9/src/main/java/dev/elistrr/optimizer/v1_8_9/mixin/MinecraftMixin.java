@@ -3,6 +3,7 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.WinMouseState;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -119,10 +120,14 @@ public abstract class MinecraftMixin {
                 }
                 int mouseBtn = code + 100;
                 int btnCount = Mouse.getButtonCount();
-                boolean down = mouseBtn >= 0 && mouseBtn < btnCount && Mouse.isButtonDown(mouseBtn);
+                boolean lwjglDown = mouseBtn >= 0 && mouseBtn < btnCount && Mouse.isButtonDown(mouseBtn);
+                boolean isXBtn = mouseBtn == 3 || mouseBtn == 4;
+                boolean winAvail = isXBtn && WinMouseState.isAvailable();
+                boolean winDown = winAvail && Display.isActive() && WinMouseState.isXButtonDown(mouseBtn);
+                boolean down = winAvail ? winDown : lwjglDown;
                 boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
                 if (down != optPerspectiveWasDown) {
-                    OptimizerDebug.log("1.8.9 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " sneak=" + sneak);
+                    OptimizerDebug.log("1.8.9 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " lwjgl=" + lwjglDown + " win32=" + winDown + " winAvail=" + winAvail + " sneak=" + sneak);
                 }
                 if (down && !optPerspectiveWasDown) {
                     int view = fThirdPerson.getInt(gs) + 1;

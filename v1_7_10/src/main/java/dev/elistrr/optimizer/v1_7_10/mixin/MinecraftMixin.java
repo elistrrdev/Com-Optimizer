@@ -3,6 +3,8 @@ package dev.elistrr.optimizer.v1_7_10.mixin;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.WinMouseState;
+import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -81,6 +83,7 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "p()V", at = @At("HEAD"), remap = false)
     private void optInitTick(CallbackInfo ci) {
+        FrameProfiler.beginTick();
         try {
             ensureFields();
             if (!optConfigInit) {
@@ -111,10 +114,25 @@ public abstract class MinecraftMixin {
                 }
                 int mouseBtn = code + 100;
                 int btnCount = Mouse.getButtonCount();
-                boolean down = mouseBtn >= 0 && mouseBtn < btnCount && Mouse.isButtonDown(mouseBtn);
+                boolean lwjglDown = mouseBtn >= 0 && mouseBtn < btnCount && Mouse.isButtonDown(mouseBtn);
+                boolean isXBtn = mouseBtn == 3 || mouseBtn == 4;
+                boolean winAvail = isXBtn && WinMouseState.isAvailable();
+                boolean winDown = winAvail && Display.isActive() && WinMouseState.isXButtonDown(mouseBtn);
                 boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
+                boolean down = winAvail ? winDown : lwjglDown;
+                if (!winAvail && mouseBtn == 3 && !down && btnCount > 4 && Mouse.isButtonDown(4)) {
+                    boolean modDown = sneak
+                        || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LSHIFT)
+                        || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_RSHIFT)
+                        || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LCONTROL)
+                        || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_RCONTROL)
+                        || Mouse.isButtonDown(0) || Mouse.isButtonDown(1) || Mouse.isButtonDown(2);
+                    if (modDown) {
+                        down = true;
+                    }
+                }
                 if (down != optPerspectiveWasDown) {
-                    OptimizerDebug.log("1.7.10 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " sneak=" + sneak);
+                    OptimizerDebug.log("1.7.10 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " lwjgl=" + lwjglDown + " win32=" + winDown + " winAvail=" + winAvail + " sneak=" + sneak);
                 }
                 if (down && !optPerspectiveWasDown) {
                     int view = fThirdPerson.getInt(gs) + 1;
@@ -131,6 +149,11 @@ public abstract class MinecraftMixin {
         } catch (Throwable ex) {
             OptimizerDebug.log("1.7.10 tick error: " + ex);
         }
+    }
+
+    @Inject(method = "p()V", at = @At("RETURN"), remap = false)
+    private void optEndTick(CallbackInfo ci) {
+        FrameProfiler.endTick();
     }
 
     @Inject(method = "h()I", at = @At("HEAD"), cancellable = true, remap = false)

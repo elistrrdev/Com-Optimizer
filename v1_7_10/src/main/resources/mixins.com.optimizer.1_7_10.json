@@ -17,7 +17,12 @@
     "WorldMixin",
     "EntityPlayerSPMixin",
     "AbstractClientPlayerMixin",
-    "GuiVideoSettingsMixin"
+    "GuiVideoSettingsMixin",
+    "SkinManagerMixin",
+    "SkinCallbackMixin",
+    "ImageBufferDownloadMixin",
+    "RenderPlayerMixin",
+    "EntityMixin"
   ],
   "server": []
 }

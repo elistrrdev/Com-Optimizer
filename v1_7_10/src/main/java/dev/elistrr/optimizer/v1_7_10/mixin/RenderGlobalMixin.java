@@ -2,9 +2,11 @@ package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.v1_7_10.FrameProfiler;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -113,6 +115,16 @@ public abstract class RenderGlobalMixin {
     @Inject(method = "a(F)V", at = @At("RETURN"), remap = false)
     private void optSkyReturn(float partialTicks, CallbackInfo ci) {
         GL11.glColorMask(true, true, true, true);
+    }
+
+    @Inject(method = "a(Lsv;Lbmv;F)V", at = @At("HEAD"), remap = false)
+    private void optProfileEntitiesPre(@Coerce Object entity, @Coerce Object camera, float partialTicks, CallbackInfo ci) {
+        FrameProfiler.beginEntities();
+    }
+
+    @Inject(method = "a(Lsv;Lbmv;F)V", at = @At("RETURN"), remap = false)
+    private void optProfileEntitiesPost(@Coerce Object entity, @Coerce Object camera, float partialTicks, CallbackInfo ci) {
+        FrameProfiler.endEntities();
     }
 
     @Inject(method = "b(F)V", at = @At("HEAD"), cancellable = true, remap = false)
