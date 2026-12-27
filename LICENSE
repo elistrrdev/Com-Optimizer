@@ -2,7 +2,7 @@ Com-Optimizer END USER LICENSE AGREEMENT AND TERMS OF USE
 
 Copyright (c) 2026 elistrrdev. All rights reserved.
 
-Last updated: December 26, 2026
+Last updated: December 27, 2026
 
 PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING, INTEGRATING, LOADING OR OTHERWISE USING Com-Optimizer. BY COPYING, LOADING, STARTING, INTEGRATING OR OTHERWISE USING Com-Optimizer, YOU AGREE TO BE BOUND BY THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT USE Com-Optimizer AND DELETE ALL COPIES IN YOUR POSSESSION.
 
@@ -171,6 +171,12 @@ A.2 OW2 ASM
 
 Copyright (c) 2000-2011 INRIA, France Telecom
 Licensed under the BSD 3-Clause License.
+
+
+A.3 JNA (Java Native Access)
+
+Copyright (c) JNA Contributors (https://github.com/java-native-access/jna)
+Dual-licensed under the Apache License, Version 2.0 and the GNU Lesser General Public License, Version 2.1. Not bundled inside Com-Optimizer; loaded from Minecraft's own libraries (provided on 1.8.9 and appended on 1.7.10 by the Com launcher).
 
 
 End of the Com-Optimizer End User License Agreement and Terms of Use.
