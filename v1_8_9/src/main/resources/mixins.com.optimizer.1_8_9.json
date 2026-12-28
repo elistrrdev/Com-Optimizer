@@ -34,7 +34,11 @@
     "TextureManagerMixin",
     "RendererLivingEntityMixin",
     "BlockModelRendererMixin",
-    "GlStateManagerMixin"
+    "GlStateManagerMixin",
+    "RenderChunkMixin",
+    "BlockRendererDispatcherMixin",
+    "RenderItemMixin",
+    "ResourceManagerMixin"
   ],
   "server": []
 }

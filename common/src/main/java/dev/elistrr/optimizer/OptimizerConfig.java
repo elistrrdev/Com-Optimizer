@@ -116,6 +116,12 @@ public final class OptimizerConfig {
         return instance;
     }
 
+    public void initOnce(File gameDir) {
+        if (configFile == null) {
+            init(gameDir);
+        }
+    }
+
     public void init(File gameDir) {
         if (gameDir == null) {
             OptimizerDebug.log("config init skipped: null gameDir");

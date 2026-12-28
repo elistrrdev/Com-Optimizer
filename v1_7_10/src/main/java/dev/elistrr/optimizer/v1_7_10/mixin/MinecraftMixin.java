@@ -36,6 +36,8 @@ public abstract class MinecraftMixin {
     private static Field fScreen;
     private static Field fGameDir;
     private static Field fGs;
+    private static Field fShowDebug;
+    private static Field fShowProfiler;
     private static Field fMaxFps;
     private static Field fRenderGlobal;
     private static Method mLoadRenderers;
@@ -69,6 +71,8 @@ public abstract class MinecraftMixin {
         fScreen = mcCls.getField("n");
         fGameDir = mcCls.getField("w");
         fGs = mcCls.getField("u");
+        fShowDebug = Class.forName("bbj").getField("ax");
+        fShowProfiler = Class.forName("bbj").getField("ay");
         fMaxFps = gsCls.getField("h");
         fRenderGlobal = mcCls.getField("g");
         mLoadRenderers = Class.forName("bma").getMethod("a");
@@ -158,6 +162,9 @@ public abstract class MinecraftMixin {
                 PackResourceReader.notifyReloadIfChanged(mGetPackRepo.invoke(this), "b");
                 optSyncVanillaOptions(fGs.get(this));
                 OptimizerDebug.log("1.7.10 OptimizerConfig initialized dir=" + dir);
+            }
+            if (OptimizerConfig.get().debugProfiler && fShowDebug.getBoolean(fGs.get(this))) {
+                fShowProfiler.setBoolean(fGs.get(this), true);
             }
             long now = System.currentTimeMillis();
             if (optLastTickMs != 0L && fWorld.get(this) != null && fScreen.get(this) == null) {

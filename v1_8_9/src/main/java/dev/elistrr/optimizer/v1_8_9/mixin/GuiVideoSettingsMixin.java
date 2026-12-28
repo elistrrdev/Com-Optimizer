@@ -4,6 +4,7 @@ import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.VideoPage;
+import dev.elistrr.optimizer.v1_8_9.AtlasHook;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -288,10 +289,10 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(52, 0, 4, bw, bh, "Custom Sky: " + onOff(cfg.customSky));
                 addGridBtn(55, 1, 4, bw, bh, "Custom GUIs: " + onOff(cfg.customGuis));
                 addGridBtn(56, 0, 5, bw, bh, "Emissive Textures: " + onOff(cfg.emissiveTextures));
-                addGridBtnDis(46, 1, 5, bw, bh, "Better Grass: " + mode3(cfg.betterGrass, "OFF", "Fast", "Fancy"));
-                addGridBtnDis(47, 0, 6, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
-                addGridBtnDis(50, 1, 6, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
-                addGridBtnDis(53, 0, 7, bw, bh, "Custom Items: " + onOff(cfg.customItems));
+                addGridBtn(46, 1, 5, bw, bh, "Better Grass: " + mode3(cfg.betterGrass, "OFF", "Fast", "Fancy"));
+                addGridBtn(47, 0, 6, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
+                addGridBtn(50, 1, 6, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
+                addGridBtn(53, 0, 7, bw, bh, "Custom Items: " + onOff(cfg.customItems));
                 addGridBtnDis(54, 1, 7, bw, bh, "Custom Entity Models: " + onOff(cfg.customEntityModels));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168 + 11, 200, 20, "Done", true);
             } else if (optPage == VideoPage.PERFORMANCE) {
@@ -413,6 +414,17 @@ public abstract class GuiVideoSettingsMixin {
                 mLoadRenderers.invoke(rg);
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private void reloadExtraTiles() {
+        if (!AtlasHook.needsReload()) {
+            return;
+        }
+        try {
+            getMc().getClass().getMethod("e").invoke(getMc());
+        } catch (Throwable ex) {
+            OptimizerDebug.log("texture reload error: " + ex);
         }
     }
 
@@ -561,6 +573,7 @@ public abstract class GuiVideoSettingsMixin {
                 fAltBlocks.setBoolean(gs, cfg.alternateBlocks);
                 reloadWorldRenderers();
                 mSaveOptions.invoke(gs);
+                reloadExtraTiles();
                 rebuildButtons();
                 return;
             }
@@ -646,20 +659,33 @@ public abstract class GuiVideoSettingsMixin {
                 case 41: cfg.mipmapType = (cfg.mipmapType + 1) % 4; break;
                 case 44: cfg.clearWater = !cfg.clearWater; break;
                 case 45: cfg.randomEntities = !cfg.randomEntities; break;
-                case 46: cfg.betterGrass = (cfg.betterGrass + 1) % 3; break;
-                case 47: cfg.betterSnow = !cfg.betterSnow; break;
+                case 46:
+                    cfg.betterGrass = (cfg.betterGrass + 1) % 3;
+                    reloadWorldRenderers();
+                    break;
+                case 47:
+                    cfg.betterSnow = !cfg.betterSnow;
+                    reloadWorldRenderers();
+                    break;
                 case 48: cfg.customFonts = !cfg.customFonts; break;
                 case 49:
                     cfg.customColors = !cfg.customColors;
                     reloadWorldRenderers();
                     break;
-                case 50: cfg.connectedTextures = (cfg.connectedTextures + 1) % 3; break;
+                case 50:
+                    cfg.connectedTextures = (cfg.connectedTextures + 1) % 3;
+                    reloadExtraTiles();
+                    reloadWorldRenderers();
+                    break;
                 case 51:
                     cfg.naturalTextures = !cfg.naturalTextures;
                     reloadWorldRenderers();
                     break;
                 case 52: cfg.customSky = !cfg.customSky; break;
-                case 53: cfg.customItems = !cfg.customItems; break;
+                case 53:
+                    cfg.customItems = !cfg.customItems;
+                    reloadExtraTiles();
+                    break;
                 case 54: cfg.customEntityModels = !cfg.customEntityModels; break;
                 case 55: cfg.customGuis = !cfg.customGuis; break;
                 case 56: cfg.emissiveTextures = !cfg.emissiveTextures; break;

@@ -36,7 +36,12 @@
     "TranslucentBlocksMixin",
     "FontRendererMixin",
     "TextureManagerMixin",
-    "RendererLivingEntityMixin"
+    "RendererLivingEntityMixin",
+    "WorldRendererMixin",
+    "RenderBlocksMixin",
+    "ItemStackMixin",
+    "EntityPlayerMixin",
+    "ResourceManagerMixin"
   ],
   "server": []
 }

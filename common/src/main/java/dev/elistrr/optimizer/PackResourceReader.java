@@ -78,6 +78,13 @@ public final class PackResourceReader {
         reload(found);
     }
 
+    public static void refreshPacks(Object repo, String entryFileFieldName) {
+        List<File> found = findActivePacks(repo, entryFileFieldName);
+        synchronized (LOCK) {
+            activePacks = found;
+        }
+    }
+
     public static void notifyReload(Object repo, String entryFileFieldName) {
         reload(findActivePacks(repo, entryFileFieldName));
     }
@@ -92,8 +99,6 @@ public final class PackResourceReader {
         EmissiveTexturesManager.reload();
         NaturalTexturesManager.reload();
         CustomFontsManager.reload();
-        CtmManager.reload();
-        CitManager.reload();
     }
 
     public static boolean exists(String assetPath) {
@@ -235,17 +240,95 @@ public final class PackResourceReader {
 
     public static Map<String, Properties> readAllProperties(String... dirPrefixes) {
         Map<String, Properties> map = new LinkedHashMap<String, Properties>();
-        for (int i = 0; i < dirPrefixes.length; i++) {
-            List<String> files = listFiles(dirPrefixes[i], ".properties");
-            for (int j = 0; j < files.size(); j++) {
-                String path = files.get(j);
-                Properties p = readProperties(path);
-                if (p != null) {
-                    map.put(path, p);
-                }
+        for (Map.Entry<String, byte[]> e : readAll(".properties", Integer.MAX_VALUE, dirPrefixes).entrySet()) {
+            try {
+                Properties p = new Properties();
+                p.load(new java.io.ByteArrayInputStream(e.getValue()));
+                map.put(e.getKey(), p);
+            } catch (Throwable ex) {
+                OptimizerDebug.log("PackResourceReader bad properties " + e.getKey() + ": " + ex);
             }
         }
         return map;
+    }
+
+    public static Map<String, int[]> imageSizes(String... dirPrefixes) {
+        Map<String, int[]> map = new java.util.HashMap<String, int[]>();
+        for (Map.Entry<String, byte[]> e : readAll(".png", 24, dirPrefixes).entrySet()) {
+            byte[] b = e.getValue();
+            if (b.length >= 24) {
+                java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(b);
+                map.put(e.getKey(), new int[]{buf.getInt(16), buf.getInt(20)});
+            }
+        }
+        return map;
+    }
+
+    private static Map<String, byte[]> readAll(String suffix, int limit, String... dirPrefixes) {
+        List<File> packs;
+        synchronized (LOCK) {
+            packs = activePacks;
+        }
+        Map<String, byte[]> out = new java.util.TreeMap<String, byte[]>();
+        for (File pack : packs) {
+            ZipFile zf = null;
+            try {
+                if (pack.isDirectory()) {
+                    for (String prefix : dirPrefixes) {
+                        File dir = new File(pack, prefix);
+                        if (!dir.isDirectory()) {
+                            continue;
+                        }
+                        List<String> names = new ArrayList<String>();
+                        collectDir(pack, dir, suffix, new HashSet<String>(), names);
+                        for (String name : names) {
+                            if (!out.containsKey(name)) {
+                                put(out, name, new FileInputStream(new File(pack, name)), limit);
+                            }
+                        }
+                    }
+                } else if (pack.isFile()) {
+                    zf = new ZipFile(pack);
+                    Enumeration<? extends ZipEntry> en = zf.entries();
+                    while (en.hasMoreElements()) {
+                        ZipEntry ze = en.nextElement();
+                        String name = ze.getName().replace('\\', '/');
+                        if (ze.isDirectory() || !name.toLowerCase().endsWith(suffix) || out.containsKey(name)) {
+                            continue;
+                        }
+                        for (String prefix : dirPrefixes) {
+                            if (name.startsWith(prefix)) {
+                                put(out, name, zf.getInputStream(ze), limit);
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ex) {
+                OptimizerDebug.log("PackResourceReader read error " + pack.getName() + ": " + ex);
+            } finally {
+                closeQuiet(zf);
+            }
+        }
+        return out;
+    }
+
+    private static void put(Map<String, byte[]> out, String name, InputStream in, int limit) throws Exception {
+        try {
+            if (limit == Integer.MAX_VALUE) {
+                out.put(name, readAll(in));
+                return;
+            }
+            byte[] head = new byte[limit];
+            int at = 0;
+            int n;
+            while (at < limit && (n = in.read(head, at, limit - at)) > 0) {
+                at += n;
+            }
+            out.put(name, at == limit ? head : new byte[0]);
+        } finally {
+            closeQuiet(in);
+        }
     }
 
     public static String normalize(String path) {

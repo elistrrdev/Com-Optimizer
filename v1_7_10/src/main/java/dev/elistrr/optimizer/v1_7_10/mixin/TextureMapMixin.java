@@ -4,10 +4,13 @@ import dev.elistrr.optimizer.AnimationFilter;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.TextureQuality;
+import dev.elistrr.optimizer.v1_7_10.AtlasHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -80,6 +83,28 @@ public abstract class TextureMapMixin {
             if (!cfg.terrainAnimated && !cfg.texturesAnimated) {
                 ci.cancel();
             }
+        }
+    }
+
+    @Inject(method = "g()V", at = @At("RETURN"), remap = false)
+    private void optRegisterExtraTiles(CallbackInfo ci) {
+        AtlasHook.register(this);
+    }
+
+    @Inject(method = "b(Lbqy;)V", at = @At("RETURN"), remap = false)
+    private void optIndexTiles(@Coerce Object manager, CallbackInfo ci) {
+        AtlasHook.loaded(this);
+    }
+
+    @Inject(method = "a(Lbqx;I)Lbqx;", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optExtraTileLocation(@Coerce Object location, int level, CallbackInfoReturnable<Object> cir) {
+        try {
+            Object extra = AtlasHook.extraLocation(location, level);
+            if (extra != null) {
+                cir.setReturnValue(extra);
+            }
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
         }
     }
 }

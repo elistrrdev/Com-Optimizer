@@ -58,24 +58,11 @@ public final class NaturalTexturesManager {
         RULES.put("leaves", Integer.valueOf(r2f));
     }
 
-    public static int getTransform(String blockName, int x, int y, int z, int face) {
-        if (!OptimizerConfig.get().naturalTextures || blockName == null) {
+    public static int getTransform(String tile, int x, int y, int z, int face) {
+        if (!OptimizerConfig.get().naturalTextures || tile == null) {
             return 0;
         }
-        String key = blockName.toLowerCase();
-        if ("grass".equals(key)) {
-            if (face == 1) {
-                key = "grass_top";
-            } else {
-                return 0;
-            }
-        } else if ("mycel".equals(key)) {
-            if (face == 1) {
-                key = "mycelium_top";
-            } else {
-                return 0;
-            }
-        }
+        String key = tile.toLowerCase();
         int mode;
         synchronized (NaturalTexturesManager.class) {
             if (RULES.isEmpty()) {
@@ -98,12 +85,21 @@ public final class NaturalTexturesManager {
         return rot | (flip ? 4 : 0);
     }
 
-    public static int getTransformForBlockId(int hash, int x, int y, int z, int face) {
-        if (!OptimizerConfig.get().naturalTextures) {
+    public static int getAlternateTurn(String tile, int x, int y, int z, int face) {
+        if (!OptimizerConfig.get().alternateBlocks) {
             return 0;
         }
-        int h = hash(x ^ hash, y, z, face);
-        return h & 7;
+        if ("stone".equals(tile) || "bedrock".equals(tile)) {
+            return (hash(x, y, z, 0) & 1) * 2;
+        }
+        if ("netherrack".equals(tile)) {
+            return hash(x, y, z, face) & 3;
+        }
+        if (face < 2 && ("grass_top".equals(tile) || "dirt".equals(tile) || "sand".equals(tile) || "red_sand".equals(tile)
+            || "end_stone".equals(tile) || "mycelium_top".equals(tile) || "dirt_podzol_top".equals(tile))) {
+            return hash(x, y, z, 0) & 3;
+        }
+        return 0;
     }
 
     public static void applyUvToQuad(int[] vertexData, int transform) {

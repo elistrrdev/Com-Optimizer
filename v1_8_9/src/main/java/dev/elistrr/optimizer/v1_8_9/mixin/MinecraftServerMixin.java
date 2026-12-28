@@ -10,13 +10,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "net.minecraft.server.MinecraftServer", remap = false)
 public abstract class MinecraftServerMixin {
-    @ModifyConstant(method = "z()V", constant = @Constant(intValue = 900), remap = false)
+    @ModifyConstant(method = "A()V", constant = @Constant(intValue = 900), remap = false)
     private int optAutosaveInterval(int original) {
         int mins = Math.max(1, OptimizerConfig.get().autosaveMinutes);
         return mins * 1200;
     }
 
-    @Inject(method = "z()V", at = @At("RETURN"), remap = false)
+    @Inject(method = "A()V", at = @At("RETURN"), remap = false)
     private void optSmoothWorld(CallbackInfo ci) {
         if (OptimizerConfig.get().smoothWorld) {
             Thread.yield();

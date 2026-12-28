@@ -16,8 +16,6 @@ public abstract class BlockGrassMixin {
     private static boolean optInit = false;
     private static Method mGetBiome;
     private static Method mGrassColor;
-    private static Method mGetBlock;
-    private static Field fTopIcon;
     private static Field fTemp;
     private static Field fRain;
 
@@ -27,39 +25,11 @@ public abstract class BlockGrassMixin {
         }
         Class<?> ahl = Class.forName("ahl");
         Class<?> ahu = Class.forName("ahu");
-        Class<?> alh = Class.forName("alh");
         mGetBiome = ahl.getMethod("a", int.class, int.class);
         mGrassColor = ahu.getMethod("b", int.class, int.class, int.class);
-        mGetBlock = ahl.getMethod("a", int.class, int.class, int.class);
-        fTopIcon = alh.getDeclaredField("b");
-        fTopIcon.setAccessible(true);
         fTemp = ahu.getField("ao");
         fRain = ahu.getField("ap");
         optInit = true;
-    }
-
-    @Inject(method = "e(Lahl;IIII)Lrf;", at = @At("HEAD"), cancellable = true, remap = false)
-    private void optBetterGrass(@Coerce Object world, int x, int y, int z, int side, CallbackInfoReturnable<Object> cir) {
-        int mode = OptimizerConfig.get().betterGrass;
-        if (mode == 0 || side < 2) {
-            return;
-        }
-        try {
-            ensureInit();
-            if (mode == 2) {
-                int dx = side == 4 ? -1 : (side == 5 ? 1 : 0);
-                int dz = side == 2 ? -1 : (side == 3 ? 1 : 0);
-                Object below = mGetBlock.invoke(world, Integer.valueOf(x + dx), Integer.valueOf(y - 1), Integer.valueOf(z + dz));
-                if (below != this) {
-                    return;
-                }
-            }
-            Object top = fTopIcon.get(this);
-            if (top != null) {
-                cir.setReturnValue(top);
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     @Inject(method = "d(Lahl;III)I", at = @At("HEAD"), cancellable = true, remap = false)

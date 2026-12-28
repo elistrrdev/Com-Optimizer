@@ -4,6 +4,7 @@ import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.VideoPage;
+import dev.elistrr.optimizer.v1_7_10.AtlasHook;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -185,7 +186,7 @@ public abstract class GuiVideoSettingsMixin {
         fMipmap = bbj.getField("H");
         fAniso = bbj.getField("I");
         fHeldTips = bbj.getField("B");
-        fDebugProfiler = bbj.getField("aB");
+        fDebugProfiler = bbj.getField("ay");
         reflInit = true;
     }
 
@@ -246,7 +247,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(7, 0, 3, bw, bh, "GUI Scale: " + guiScaleLabel(fGuiScale.getInt(gs)));
                 addGridBtn(8, 1, 3, bw, bh, "Advanced OpenGL: " + onOff(fAdvOpenGl.getBoolean(gs)));
                 addGridBtn(9, 0, 4, bw, bh, brightnessLabel(fGamma.getFloat(gs)));
-                addGridBtnDis(10, 1, 4, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
+                addGridBtn(10, 1, 4, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
                 addGridBtn(11, 0, 5, bw, bh, "Dynamic Lights: " + mode3(cfg.dynamicLights, "OFF", "Fast", "Fancy"));
                 addGridBtn(12, 1, 5, bw, bh, "Dynamic FOV: " + onOff(cfg.dynamicFov));
                 addGridBtnDis(PAGE_SHADERS, 0, 6, bw, bh, "Shaders...");
@@ -272,7 +273,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(32, 0, 6, bw, bh, "Dropped Items: " + mode3(cfg.droppedItems, "Default", "Fast", "Fancy"));
                 addGridBtn(33, 1, 6, bw, bh, "Entity Shadows: " + onOff(cfg.entityShadows));
                 addGridBtn(34, 0, 7, bw, bh, "Vignette: " + mode3(cfg.vignetteMode, "Default", "Fast", "Fancy"));
-                addGridBtnDis(35, 1, 7, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
+                addGridBtn(35, 1, 7, bw, bh, "Alternate Blocks: " + onOff(cfg.alternateBlocks));
                 addGridBtn(36, 0, 8, bw, bh, "Swamp Colors: " + onOff(cfg.swampColors));
                 addGridBtn(37, 1, 8, bw, bh, "Smooth Biomes: " + onOff(cfg.smoothBiomes));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168 + 11, 200, 20, "Done", true);
@@ -288,10 +289,10 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(52, 0, 4, bw, bh, "Custom Sky: " + onOff(cfg.customSky));
                 addGridBtn(55, 1, 4, bw, bh, "Custom GUIs: " + onOff(cfg.customGuis));
                 addGridBtn(56, 0, 5, bw, bh, "Emissive Textures: " + onOff(cfg.emissiveTextures));
-                addGridBtnDis(47, 1, 5, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
-                addGridBtnDis(50, 0, 6, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
-                addGridBtnDis(51, 1, 6, bw, bh, "Natural Textures: " + onOff(cfg.naturalTextures));
-                addGridBtnDis(53, 0, 7, bw, bh, "Custom Items: " + onOff(cfg.customItems));
+                addGridBtn(47, 1, 5, bw, bh, "Better Snow: " + onOff(cfg.betterSnow));
+                addGridBtn(50, 0, 6, bw, bh, "Connected Textures: " + mode3(cfg.connectedTextures, "OFF", "Fast", "Fancy"));
+                addGridBtn(51, 1, 6, bw, bh, "Natural Textures: " + onOff(cfg.naturalTextures));
+                addGridBtn(53, 0, 7, bw, bh, "Custom Items: " + onOff(cfg.customItems));
                 addGridBtnDis(54, 1, 7, bw, bh, "Custom Entity Models: " + onOff(cfg.customEntityModels));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168 + 11, 200, 20, "Done", true);
             } else if (optPage == VideoPage.PERFORMANCE) {
@@ -302,7 +303,6 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(64, 0, 2, bw, bh, "Chunk Updates: " + cfg.chunkUpdates);
                 addGridBtn(65, 1, 2, bw, bh, "Dynamic Updates: " + onOff(cfg.dynamicUpdates));
                 addGridBtn(68, 0, 3, bw, bh, "Smart Animations: " + onOff(cfg.smartAnimations));
-                addGridBtnDis(66, 1, 3, bw, bh, "Render Regions: " + onOff(cfg.renderRegions));
                 addBtn(BTN_DONE, sw / 2 - 100, sh / 6 + 168, 200, 20, "Done", true);
             } else if (optPage == VideoPage.ANIMATIONS) {
                 addGridBtn(70, 0, 0, bw, bh, "Water Animated: " + onOff(cfg.waterAnimated));
@@ -416,6 +416,17 @@ public abstract class GuiVideoSettingsMixin {
         }
     }
 
+    private void reloadExtraTiles() {
+        if (!AtlasHook.needsReload()) {
+            return;
+        }
+        try {
+            getMc().getClass().getMethod("c").invoke(getMc());
+        } catch (Throwable ex) {
+            OptimizerDebug.log("texture reload error: " + ex);
+        }
+    }
+
     private void refreshScaledResolution() {
         try {
             Object mc = getMc();
@@ -525,6 +536,7 @@ public abstract class GuiVideoSettingsMixin {
                 applyTextureOption("G", fAniso, fAniso.getInt(gs), Math.max(1, cfg.anisotropicFiltering));
                 reloadWorldRenderers();
                 mSaveOptions.invoke(gs);
+                reloadExtraTiles();
                 rebuildButtons();
                 return;
             }
@@ -559,7 +571,10 @@ public abstract class GuiVideoSettingsMixin {
                     fAdvOpenGl.setBoolean(gs, !fAdvOpenGl.getBoolean(gs));
                     reloadWorldRenderers();
                     break;
-                case 10: cfg.alternateBlocks = !cfg.alternateBlocks; break;
+                case 10:
+                    cfg.alternateBlocks = !cfg.alternateBlocks;
+                    reloadWorldRenderers();
+                    break;
                 case 11: cfg.dynamicLights = (cfg.dynamicLights + 1) % 3; break;
                 case 12: cfg.dynamicFov = !cfg.dynamicFov; break;
 
@@ -589,7 +604,10 @@ public abstract class GuiVideoSettingsMixin {
                 case 32: cfg.droppedItems = (cfg.droppedItems + 1) % 3; break;
                 case 33: cfg.entityShadows = !cfg.entityShadows; break;
                 case 34: cfg.vignetteMode = (cfg.vignetteMode + 1) % 3; break;
-                case 35: cfg.alternateBlocks = !cfg.alternateBlocks; break;
+                case 35:
+                    cfg.alternateBlocks = !cfg.alternateBlocks;
+                    reloadWorldRenderers();
+                    break;
                 case 36:
                     cfg.swampColors = !cfg.swampColors;
                     reloadWorldRenderers();
@@ -606,16 +624,29 @@ public abstract class GuiVideoSettingsMixin {
                     cfg.betterGrass = (cfg.betterGrass + 1) % 3;
                     reloadWorldRenderers();
                     break;
-                case 47: cfg.betterSnow = !cfg.betterSnow; break;
+                case 47:
+                    cfg.betterSnow = !cfg.betterSnow;
+                    reloadWorldRenderers();
+                    break;
                 case 48: cfg.customFonts = !cfg.customFonts; break;
                 case 49:
                     cfg.customColors = !cfg.customColors;
                     reloadWorldRenderers();
                     break;
-                case 50: cfg.connectedTextures = (cfg.connectedTextures + 1) % 3; break;
-                case 51: cfg.naturalTextures = !cfg.naturalTextures; break;
+                case 50:
+                    cfg.connectedTextures = (cfg.connectedTextures + 1) % 3;
+                    reloadExtraTiles();
+                    reloadWorldRenderers();
+                    break;
+                case 51:
+                    cfg.naturalTextures = !cfg.naturalTextures;
+                    reloadWorldRenderers();
+                    break;
                 case 52: cfg.customSky = !cfg.customSky; break;
-                case 53: cfg.customItems = !cfg.customItems; break;
+                case 53:
+                    cfg.customItems = !cfg.customItems;
+                    reloadExtraTiles();
+                    break;
                 case 54: cfg.customEntityModels = !cfg.customEntityModels; break;
                 case 55: cfg.customGuis = !cfg.customGuis; break;
                 case 56: cfg.emissiveTextures = !cfg.emissiveTextures; break;
@@ -626,7 +657,6 @@ public abstract class GuiVideoSettingsMixin {
                 case 63: cfg.fastMath = !cfg.fastMath; break;
                 case 64: cfg.chunkUpdates = cfg.chunkUpdates >= 5 ? 1 : cfg.chunkUpdates + 1; break;
                 case 65: cfg.dynamicUpdates = !cfg.dynamicUpdates; break;
-                case 66: cfg.renderRegions = !cfg.renderRegions; break;
                 case 68: cfg.smartAnimations = !cfg.smartAnimations; break;
 
                 case 70: cfg.waterAnimated = !cfg.waterAnimated; break;
