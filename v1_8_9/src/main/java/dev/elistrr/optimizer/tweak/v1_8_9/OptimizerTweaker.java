@@ -1,4 +1,4 @@
-package dev.elistrr.optimizer.v1_7_10;
+package dev.elistrr.optimizer.tweak.v1_8_9;
 
 import dev.elistrr.optimizer.OptimizerDebug;
 import net.minecraft.launchwrapper.ITweaker;
@@ -31,9 +31,9 @@ public class OptimizerTweaker implements ITweaker {
 
     @Override
     public void injectIntoClassLoader(LaunchClassLoader classLoader) {
-        OptimizerDebug.log("1.7.10 OptimizerTweaker injectIntoClassLoader");
+        OptimizerDebug.log("1.8.9 OptimizerTweaker injectIntoClassLoader");
         MixinBootstrap.init();
-        Mixins.addConfiguration("mixins.com.optimizer.1_7_10.json");
+        Mixins.addConfiguration("mixins.com.optimizer.1_8_9.json");
         MixinEnvironment.getDefaultEnvironment().setSide(MixinEnvironment.Side.CLIENT);
     }
 
@@ -46,10 +46,10 @@ public class OptimizerTweaker implements ITweaker {
     public String[] getLaunchArguments() {
         Object argList = Launch.blackboard.get("ArgumentList");
         if (argList instanceof List<?> && !((List<?>) argList).isEmpty()) {
-            OptimizerDebug.log("1.7.10 OptimizerTweaker skipping duplicate launch args count=" + ((List<?>) argList).size());
+            OptimizerDebug.log("1.8.9 OptimizerTweaker skipping duplicate launch args count=" + ((List<?>) argList).size());
             return new String[0];
         }
-        OptimizerDebug.log("1.7.10 OptimizerTweaker supplying launch args count=" + launchArgs.size());
+        OptimizerDebug.log("1.8.9 OptimizerTweaker supplying launch args count=" + launchArgs.size());
         return launchArgs.toArray(new String[0]);
     }
 

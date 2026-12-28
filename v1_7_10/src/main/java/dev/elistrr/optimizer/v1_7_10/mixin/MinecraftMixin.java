@@ -103,16 +103,46 @@ public abstract class MinecraftMixin {
             Object kb = fPerspectiveKey.get(gs);
             int code = ((Integer) mKeyCode.invoke(kb)).intValue();
             if (code >= -100 && code < 0) {
-                int drained = 0;
                 while (((Boolean) mIsPressed.invoke(kb)).booleanValue()) {
-                    drained++;
-                }
-                if (drained > 0) {
-                    boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
-                    OptimizerDebug.log("1.7.10 perspective drained=" + drained + " code=" + code + " sneak=" + sneak);
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void optSyncVanillaOptions(Object gs) {
+        try {
+            OptimizerConfig cfg = OptimizerConfig.get();
+            Class<?> gsCls = gs.getClass();
+            Field fClouds = gsCls.getField("k");
+            Field fShowCape = gsCls.getField("x");
+            Field fRenderDistance = gsCls.getField("c");
+            Field fAniso = gsCls.getField("I");
+            boolean changed = false;
+            if (fClouds.getBoolean(gs) != (cfg.cloudsMode > 0)) {
+                fClouds.setBoolean(gs, cfg.cloudsMode > 0);
+                changed = true;
+            }
+            if (fShowCape.getBoolean(gs) != cfg.showCapes) {
+                fShowCape.setBoolean(gs, cfg.showCapes);
+                changed = true;
+            }
+            if (fRenderDistance.getInt(gs) > 16) {
+                fRenderDistance.setInt(gs, 16);
+                changed = true;
+            }
+            int aniso = Math.max(1, cfg.anisotropicFiltering);
+            if (fAniso.getInt(gs) != aniso) {
+                Class<?> optCls = Class.forName("bbm");
+                gsCls.getMethod("a", optCls, float.class).invoke(gs, optCls.getField("G").get(null), Float.valueOf(aniso));
+                changed = true;
+            }
+            if (changed) {
+                gsCls.getMethod("b").invoke(gs);
+                OptimizerDebug.log("1.7.10 vanilla options synced");
+            }
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.7.10 vanilla options sync error: " + ex);
         }
     }
 
@@ -125,7 +155,8 @@ public abstract class MinecraftMixin {
                 optConfigInit = true;
                 File dir = (File) fGameDir.get(this);
                 OptimizerConfig.get().init(dir);
-                PackResourceReader.notifyReload(mGetPackRepo.invoke(this), "b");
+                PackResourceReader.notifyReloadIfChanged(mGetPackRepo.invoke(this), "b");
+                optSyncVanillaOptions(fGs.get(this));
                 OptimizerDebug.log("1.7.10 OptimizerConfig initialized dir=" + dir);
             }
             long now = System.currentTimeMillis();
@@ -192,9 +223,6 @@ public abstract class MinecraftMixin {
                     if (modDown) {
                         down = true;
                     }
-                }
-                if (down != optPerspectiveWasDown) {
-                    OptimizerDebug.log("1.7.10 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " lwjgl=" + lwjglDown + " win32=" + winDown + " winAvail=" + winAvail + " sneak=" + sneak);
                 }
                 if (down && !optPerspectiveWasDown) {
                     int view = fThirdPerson.getInt(gs) + 1;

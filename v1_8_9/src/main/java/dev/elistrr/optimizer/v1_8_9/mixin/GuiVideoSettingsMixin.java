@@ -100,6 +100,7 @@ public abstract class GuiVideoSettingsMixin {
     private boolean optKeepPage = false;
     private int optDraggingId = -1;
     private Object optDraggingBtn = null;
+    private int optMipmapBefore = 0;
     private int optShaderScroll = 0;
     private List<String> optShaderPacks = new ArrayList<String>();
     private String optGpuInfo = "";
@@ -395,6 +396,16 @@ public abstract class GuiVideoSettingsMixin {
         }
     }
 
+    private void applyMipmapLevels(int before, int value) throws Exception {
+        if (before == value) {
+            return;
+        }
+        Object gs = getGs();
+        fMipmap.setInt(gs, before);
+        Class<?> optCls = Class.forName("avh$a");
+        gs.getClass().getMethod("a", optCls, float.class).invoke(gs, optCls.getField("D").get(null), Float.valueOf(value));
+    }
+
     private void reloadWorldRenderers() {
         try {
             Object rg = fRenderGlobal.get(getMc());
@@ -545,6 +556,10 @@ public abstract class GuiVideoSettingsMixin {
                 fFancy.setBoolean(gs, true);
                 fBob.setBoolean(gs, true);
                 fParticles.setInt(gs, 0);
+                fClouds.setInt(gs, cfg.cloudsMode);
+                fShadows.setBoolean(gs, cfg.entityShadows);
+                fAltBlocks.setBoolean(gs, cfg.alternateBlocks);
+                reloadWorldRenderers();
                 mSaveOptions.invoke(gs);
                 rebuildButtons();
                 return;
@@ -576,7 +591,10 @@ public abstract class GuiVideoSettingsMixin {
                     mSaveOptions.invoke(gs);
                     refreshScaledResolution();
                     return;
-                case 8: fVbo.setBoolean(gs, !fVbo.getBoolean(gs)); break;
+                case 8:
+                    fVbo.setBoolean(gs, !fVbo.getBoolean(gs));
+                    reloadWorldRenderers();
+                    break;
                 case 10:
                     fAltBlocks.setBoolean(gs, !fAltBlocks.getBoolean(gs));
                     cfg.alternateBlocks = fAltBlocks.getBoolean(gs);
@@ -751,6 +769,7 @@ public abstract class GuiVideoSettingsMixin {
                     if (isSliderId(id)) {
                         optDraggingId = id;
                         optDraggingBtn = btn;
+                        optMipmapBefore = fMipmap.getInt(getGs());
                         updateSlider(id, bx, bw, mx);
                     } else {
                         handleAction(btn);
@@ -771,11 +790,13 @@ public abstract class GuiVideoSettingsMixin {
             optDraggingBtn = null;
             playClick(btn);
             try {
+                if (released == 5) {
+                    reloadWorldRenderers();
+                } else if (released == 40) {
+                    applyMipmapLevels(optMipmapBefore, fMipmap.getInt(getGs()));
+                }
                 mSaveOptions.invoke(getGs());
                 OptimizerConfig.get().save();
-                if (released == 5 || released == 40) {
-                    reloadWorldRenderers();
-                }
             } catch (Throwable ignored) {
             }
         }

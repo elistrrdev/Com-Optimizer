@@ -109,16 +109,39 @@ public abstract class MinecraftMixin {
             Object kb = fPerspectiveKey.get(gs);
             int code = ((Integer) mKeyCode.invoke(kb)).intValue();
             if (code >= -100 && code < 0) {
-                int drained = 0;
                 while (((Boolean) mIsPressed.invoke(kb)).booleanValue()) {
-                    drained++;
-                }
-                if (drained > 0) {
-                    boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
-                    OptimizerDebug.log("1.8.9 perspective drained=" + drained + " code=" + code + " sneak=" + sneak);
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void optSyncVanillaOptions(Object gs) {
+        try {
+            OptimizerConfig cfg = OptimizerConfig.get();
+            Class<?> gsCls = gs.getClass();
+            Field fClouds = gsCls.getField("h");
+            Field fShadows = gsCls.getField("W");
+            Field fAltBlocks = gsCls.getField("v");
+            boolean changed = false;
+            if (fClouds.getInt(gs) != cfg.cloudsMode) {
+                fClouds.setInt(gs, cfg.cloudsMode);
+                changed = true;
+            }
+            if (fShadows.getBoolean(gs) != cfg.entityShadows) {
+                fShadows.setBoolean(gs, cfg.entityShadows);
+                changed = true;
+            }
+            if (fAltBlocks.getBoolean(gs) != cfg.alternateBlocks) {
+                fAltBlocks.setBoolean(gs, cfg.alternateBlocks);
+                changed = true;
+            }
+            if (changed) {
+                gsCls.getMethod("b").invoke(gs);
+                OptimizerDebug.log("1.8.9 vanilla options synced");
+            }
+        } catch (Throwable ex) {
+            OptimizerDebug.log("1.8.9 vanilla options sync error: " + ex);
         }
     }
 
@@ -130,7 +153,8 @@ public abstract class MinecraftMixin {
                 optConfigInit = true;
                 File dir = (File) fGameDir.get(this);
                 OptimizerConfig.get().init(dir);
-                PackResourceReader.notifyReload(mGetPackRepo.invoke(this), "b");
+                PackResourceReader.notifyReloadIfChanged(mGetPackRepo.invoke(this), "b");
+                optSyncVanillaOptions(fGs.get(this));
                 OptimizerDebug.log("1.8.9 OptimizerConfig initialized dir=" + dir);
             }
             long now = System.currentTimeMillis();
@@ -187,9 +211,6 @@ public abstract class MinecraftMixin {
                 boolean winDown = winAvail && Display.isActive() && WinMouseState.isXButtonDown(mouseBtn);
                 boolean down = winAvail ? winDown : lwjglDown;
                 boolean sneak = ((Boolean) mIsKeyDown.invoke(fSneakKey.get(gs))).booleanValue();
-                if (down != optPerspectiveWasDown) {
-                    OptimizerDebug.log("1.8.9 perspective mouseBtn=" + mouseBtn + "/" + btnCount + " down=" + down + " lwjgl=" + lwjglDown + " win32=" + winDown + " winAvail=" + winAvail + " sneak=" + sneak);
-                }
                 if (down && !optPerspectiveWasDown) {
                     int view = fThirdPerson.getInt(gs) + 1;
                     if (view > 2) {

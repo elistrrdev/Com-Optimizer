@@ -32,7 +32,7 @@ public final class PackResourceReader {
         return generation;
     }
 
-    public static void refreshFromRepo(Object repo, String entryFileFieldName) {
+    private static List<File> findActivePacks(Object repo, String entryFileFieldName) {
         List<File> found = new ArrayList<File>();
         if (repo != null) {
             try {
@@ -57,6 +57,10 @@ public final class PackResourceReader {
                 OptimizerDebug.log("PackResourceReader refresh error: " + ex);
             }
         }
+        return found;
+    }
+
+    private static void refresh(List<File> found) {
         synchronized (LOCK) {
             activePacks = found;
             generation++;
@@ -64,8 +68,23 @@ public final class PackResourceReader {
         OptimizerDebug.log("PackResourceReader activePacks=" + found.size() + " gen=" + generation);
     }
 
+    public static void notifyReloadIfChanged(Object repo, String entryFileFieldName) {
+        List<File> found = findActivePacks(repo, entryFileFieldName);
+        synchronized (LOCK) {
+            if (generation > 0 && found.equals(activePacks)) {
+                return;
+            }
+        }
+        reload(found);
+    }
+
     public static void notifyReload(Object repo, String entryFileFieldName) {
-        refreshFromRepo(repo, entryFileFieldName);
+        reload(findActivePacks(repo, entryFileFieldName));
+    }
+
+    private static void reload(List<File> found) {
+        refresh(found);
+        TextureQuality.invalidate();
         CustomColorsManager.reload();
         CustomSkyManager.reload();
         CustomGuisManager.reload();

@@ -23,6 +23,8 @@ import java.util.List;
 
 @Mixin(targets = "bef", remap = false)
 public abstract class GuiVideoSettingsMixin {
+    private static final int MAX_RENDER_DISTANCE = 16;
+
     private static final int BTN_DONE = 200;
     private static final int BTN_RESET = 201;
     private static final int BTN_ALL_ON = 202;
@@ -99,6 +101,7 @@ public abstract class GuiVideoSettingsMixin {
     private boolean optKeepPage = false;
     private int optDraggingId = -1;
     private Object optDraggingBtn = null;
+    private int optMipmapBefore = 0;
     private int optShaderScroll = 0;
     private List<String> optShaderPacks = new ArrayList<String>();
     private String optGpuInfo = "";
@@ -261,7 +264,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(24, 0, 2, bw, bh, "Sky: " + onOff(cfg.sky));
                 addGridBtn(25, 1, 2, bw, bh, "Stars: " + onOff(cfg.stars));
                 addGridBtn(26, 0, 3, bw, bh, "Sun & Moon: " + onOff(cfg.sunAndMoon));
-                addGridBtn(27, 1, 3, bw, bh, "Show Capes: " + onOff(fShowCape.getBoolean(gs)));
+                addGridBtn(27, 1, 3, bw, bh, "Show Capes: " + onOff(cfg.showCapes));
                 addGridBtn(28, 0, 4, bw, bh, "Fog: " + mode3(cfg.fogMode, "OFF", "Fast", "Fancy"));
                 addGridBtn(29, 1, 4, bw, bh, "Fog Start: " + String.format("%.1f", cfg.fogStart));
                 addGridBtn(30, 0, 5, bw, bh, "Translucent Blocks: " + mode3(cfg.translucentBlocks, "Default", "Fast", "Fancy"));
@@ -276,7 +279,7 @@ public abstract class GuiVideoSettingsMixin {
             } else if (optPage == VideoPage.QUALITY) {
                 addGridBtn(40, 0, 0, bw, bh, "Mipmap Levels: " + mipmapLabel(fMipmap.getInt(gs)));
                 addGridBtn(41, 1, 0, bw, bh, "Mipmap Type: " + mode4(cfg.mipmapType, "Nearest", "Linear", "Bilinear", "Trilinear"));
-                addGridBtn(42, 0, 1, bw, bh, "Anisotropic Filtering: " + (fAniso.getInt(gs) == 0 ? "OFF" : fAniso.getInt(gs) + "x"));
+                addGridBtn(42, 0, 1, bw, bh, "Anisotropic Filtering: " + (cfg.anisotropicFiltering == 0 ? "OFF" : cfg.anisotropicFiltering + "x"));
                 addGridBtn(44, 1, 1, bw, bh, "Clear Water: " + onOff(cfg.clearWater));
                 addGridBtn(45, 0, 2, bw, bh, "Random Entities: " + onOff(cfg.randomEntities));
                 addGridBtn(46, 1, 2, bw, bh, "Better Grass: " + mode3(cfg.betterGrass, "OFF", "Fast", "Fancy"));
@@ -393,6 +396,16 @@ public abstract class GuiVideoSettingsMixin {
         }
     }
 
+    private void applyTextureOption(String optionField, Field field, int before, int value) throws Exception {
+        if (before == value) {
+            return;
+        }
+        Object gs = getGs();
+        field.setInt(gs, before);
+        Class<?> optCls = Class.forName("bbm");
+        gs.getClass().getMethod("a", optCls, float.class).invoke(gs, optCls.getField(optionField).get(null), Float.valueOf(value));
+    }
+
     private void reloadWorldRenderers() {
         try {
             Object rg = fRenderGlobal.get(getMc());
@@ -507,6 +520,10 @@ public abstract class GuiVideoSettingsMixin {
                 fFancy.setBoolean(gs, true);
                 fBob.setBoolean(gs, true);
                 fParticles.setInt(gs, 0);
+                fClouds.setBoolean(gs, cfg.cloudsMode > 0);
+                fShowCape.setBoolean(gs, cfg.showCapes);
+                applyTextureOption("G", fAniso, fAniso.getInt(gs), Math.max(1, cfg.anisotropicFiltering));
+                reloadWorldRenderers();
                 mSaveOptions.invoke(gs);
                 rebuildButtons();
                 return;
@@ -538,7 +555,10 @@ public abstract class GuiVideoSettingsMixin {
                     mSaveOptions.invoke(gs);
                     refreshScaledResolution();
                     return;
-                case 8: fAdvOpenGl.setBoolean(gs, !fAdvOpenGl.getBoolean(gs)); break;
+                case 8:
+                    fAdvOpenGl.setBoolean(gs, !fAdvOpenGl.getBoolean(gs));
+                    reloadWorldRenderers();
+                    break;
                 case 10: cfg.alternateBlocks = !cfg.alternateBlocks; break;
                 case 11: cfg.dynamicLights = (cfg.dynamicLights + 1) % 3; break;
                 case 12: cfg.dynamicFov = !cfg.dynamicFov; break;
@@ -556,7 +576,7 @@ public abstract class GuiVideoSettingsMixin {
                 case 25: cfg.stars = !cfg.stars; break;
                 case 26: cfg.sunAndMoon = !cfg.sunAndMoon; break;
                 case 27:
-                    cfg.showCapes = !fShowCape.getBoolean(gs);
+                    cfg.showCapes = !cfg.showCapes;
                     fShowCape.setBoolean(gs, cfg.showCapes);
                     break;
                 case 28: cfg.fogMode = (cfg.fogMode + 1) % 3; break;
@@ -708,6 +728,7 @@ public abstract class GuiVideoSettingsMixin {
                     if (isSliderId(id)) {
                         optDraggingId = id;
                         optDraggingBtn = btn;
+                        optMipmapBefore = fMipmap.getInt(getGs());
                         updateSlider(id, bx, bw, mx);
                     } else {
                         handleAction(btn);
@@ -731,11 +752,15 @@ public abstract class GuiVideoSettingsMixin {
             optDraggingBtn = null;
             playClick(btn);
             try {
+                if (released == 5) {
+                    reloadWorldRenderers();
+                } else if (released == 40) {
+                    applyTextureOption("F", fMipmap, optMipmapBefore, fMipmap.getInt(getGs()));
+                } else if (released == 42) {
+                    applyTextureOption("G", fAniso, fAniso.getInt(getGs()), Math.max(1, OptimizerConfig.get().anisotropicFiltering));
+                }
                 mSaveOptions.invoke(getGs());
                 OptimizerConfig.get().save();
-                if (released == 5 || released == 40) {
-                    reloadWorldRenderers();
-                }
             } catch (Throwable ignored) {
             }
         }
@@ -842,13 +867,13 @@ public abstract class GuiVideoSettingsMixin {
     private float getSliderNorm(int id) throws Exception {
         Object gs = getGs();
         OptimizerConfig cfg = OptimizerConfig.get();
-        if (id == 2) return clamp((fRd.getInt(gs) - 2) / 30.0f);
+        if (id == 2) return clamp((fRd.getInt(gs) - 2) / (float) (MAX_RENDER_DISTANCE - 2));
         if (id == 4) return fVsync.getBoolean(gs) ? 0.0f : clamp(fMaxFps.getInt(gs) / 260.0f);
         if (id == 5) return clamp(cfg.smoothLightingLevel);
         if (id == 9) return clamp(fGamma.getFloat(gs));
         if (id == 21) return clamp(cfg.cloudHeight);
         if (id == 40) return clamp(fMipmap.getInt(gs) / 4.0f);
-        if (id == 42) return clamp(fAniso.getInt(gs) / 16.0f);
+        if (id == 42) return clamp(cfg.anisotropicFiltering / 16.0f);
         return 0.0f;
     }
 
@@ -857,7 +882,7 @@ public abstract class GuiVideoSettingsMixin {
         Object gs = getGs();
         OptimizerConfig cfg = OptimizerConfig.get();
         if (id == 2) {
-            fRd.setInt(gs, 2 + Math.round(norm * 30.0f));
+            fRd.setInt(gs, 2 + Math.round(norm * (MAX_RENDER_DISTANCE - 2)));
         } else if (id == 4) {
             int step = Math.round(norm * 26.0f) * 10;
             if (step <= 0) {
@@ -879,7 +904,7 @@ public abstract class GuiVideoSettingsMixin {
             fMipmap.setInt(gs, Math.round(norm * 4.0f));
         } else if (id == 42) {
             int[] steps = new int[]{0, 2, 4, 8, 16};
-            fAniso.setInt(gs, steps[Math.round(norm * 4.0f)]);
+            cfg.anisotropicFiltering = steps[Math.round(norm * 4.0f)];
         }
         rebuildButtons();
     }

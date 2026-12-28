@@ -3,6 +3,8 @@ package dev.elistrr.optimizer;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 public final class OptimizerConfig {
@@ -336,14 +338,18 @@ public final class OptimizerConfig {
         p.setProperty("entityDistance", String.valueOf(entityDistance));
         p.setProperty("tileEntityDistance", String.valueOf(tileEntityDistance));
 
+        File temp = new File(configFile.getPath() + ".tmp");
         FileOutputStream out = null;
         try {
             File parent = configFile.getParentFile();
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            out = new FileOutputStream(configFile);
+            out = new FileOutputStream(temp);
             p.store(out, "Com-Optimizer");
+            out.close();
+            out = null;
+            Files.move(temp.toPath(), configFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (Throwable ex) {
             OptimizerDebug.log("config save error: " + ex);
         } finally {

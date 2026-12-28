@@ -35,7 +35,7 @@ jar {
             'Implementation-Version': "${rootProject.property('modVersion')}",
             'Implementation-Vendor': 'elistrrdev',
             'Com-Minecraft-Version': '1.8.9',
-            'TweakClass': 'dev.elistrr.optimizer.v1_8_9.OptimizerTweaker',
+            'TweakClass': 'dev.elistrr.optimizer.tweak.v1_8_9.OptimizerTweaker',
             'TweakOrder': '1',
             'MixinConfigs': 'mixins.com.optimizer.1_8_9.json'
         )
