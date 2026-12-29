@@ -2,7 +2,7 @@ Com-Optimizer END USER LICENSE AGREEMENT AND TERMS OF USE
 
 Copyright (c) 2026 elistrrdev. All rights reserved.
 
-Last updated: December 28, 2026
+Last updated: December 29, 2026
 
 PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING, INTEGRATING, LOADING OR OTHERWISE USING Com-Optimizer. BY COPYING, LOADING, STARTING, INTEGRATING OR OTHERWISE USING Com-Optimizer, YOU AGREE TO BE BOUND BY THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT USE Com-Optimizer AND DELETE ALL COPIES IN YOUR POSSESSION.
 
@@ -88,7 +88,7 @@ Except as expressly allowed by Section 4 or by mandatory law that cannot be excl
 
 7. PRIVACY AND DATA
 
-7.1 Com-Optimizer does not include tracking, telemetry or advertising and does not send personal data to the Developer. To display OptiFine capes in-game, Com-Optimizer requests cape textures by Minecraft username from s.optifine.net.
+7.1 Com-Optimizer does not include tracking, telemetry or advertising and does not send personal data to the Developer. To display OptiFine capes in-game, Com-Optimizer requests cape textures by Minecraft username from s.optifine.net. That server can see your IP address and the names of the players around you.
 
 7.2 Com-Optimizer stores its local configuration on your computer inside your Minecraft game directory (com-optimizer.properties).
 
@@ -108,6 +108,8 @@ Except as expressly allowed by Section 4 or by mandatory law that cannot be excl
 
 9.3 You can end this Agreement at any time by deleting all copies of Com-Optimizer in your possession.
 
+9.4 When this Agreement ends, you must stop using Com-Optimizer and delete all copies of it. Sections 3, 6, 7 and 10 to 16 stay in force after the end of this Agreement.
+
 
 10. DISCLAIMER OF WARRANTIES
 
@@ -123,6 +125,8 @@ Except as expressly allowed by Section 4 or by mandatory law that cannot be excl
 11.1 TO THE MAXIMUM EXTENT ALLOWED BY APPLICABLE LAW, IN NO EVENT WILL THE DEVELOPER BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY OR PUNITIVE DAMAGES ARISING OUT OF OR IN CONNECTION WITH Com-Optimizer OR THIS AGREEMENT, HOWEVER CAUSED AND UNDER ANY THEORY OF LIABILITY.
 
 11.2 TO THE MAXIMUM EXTENT ALLOWED BY APPLICABLE LAW, THE TOTAL LIABILITY OF THE DEVELOPER FOR ALL CLAIMS ARISING OUT OF OR IN CONNECTION WITH Com-Optimizer OR THIS AGREEMENT IS LIMITED TO ZERO IF Com-Optimizer WAS PROVIDED FOR FREE, TO THE EXTENT ALLOWED BY LAW.
+
+11.3 NOTHING IN THIS AGREEMENT LIMITS OR EXCLUDES ANY LIABILITY THAT CANNOT BE LIMITED OR EXCLUDED BY LAW, SUCH AS LIABILITY FOR INTENT, FOR GROSS NEGLIGENCE WHERE THE LAW REQUIRES IT, FOR DEATH OR PERSONAL INJURY CAUSED BY NEGLIGENCE, FOR FRAUD, OR UNDER MANDATORY PRODUCT LIABILITY LAW.
 
 
 12. INDEMNITY
@@ -152,6 +156,8 @@ By copying, loading, starting, integrating or otherwise using Com-Optimizer, you
 
 15.4 Language. This Agreement is written in English. In case of any difference, the English version wins.
 
+15.5 Consumer rights. If you are a consumer, nothing in this Agreement takes away the rights and the protection that the mandatory law of the country where you live gives you.
+
 
 16. CONTACT
 
@@ -164,6 +170,7 @@ APPENDIX A - THIRD-PARTY NOTICES
 A.1 SpongePowered Mixin
 
 Copyright (c) SpongePowered (https://www.spongepowered.org)
+Copyright (c) contributors
 Licensed under the MIT License:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -193,7 +200,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 A.3 JNA (Java Native Access)
 
 Copyright (c) JNA Contributors (https://github.com/java-native-access/jna)
-Dual-licensed under the Apache License, Version 2.0 and the GNU Lesser General Public License, Version 2.1. Not bundled inside Com-Optimizer; loaded from Minecraft's own libraries (provided on 1.8.9 and appended on 1.7.10 by the Com launcher).
+Licensed under the GNU Lesser General Public License, Version 2.1 or later (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). Not bundled inside Com-Optimizer; loaded from Minecraft's own libraries (provided on 1.8.9 and appended on 1.7.10 by the Com launcher).
 
 
 End of the Com-Optimizer End User License Agreement and Terms of Use.
