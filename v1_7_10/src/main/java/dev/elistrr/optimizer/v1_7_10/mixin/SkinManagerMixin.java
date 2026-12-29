@@ -45,8 +45,9 @@ public abstract class SkinManagerMixin {
             if (hash != null && !hash.isEmpty()) {
                 String locStr = "skins/" + hash;
                 if ("slim".equals(model)) {
-                    SkinModelTracker.setMetaSlim(locStr, true);
-                    OptimizerDebug.log("1.7.10 skin meta slim=true loc=" + locStr);
+                    if (SkinModelTracker.setMetaSlim(locStr, true)) {
+                        OptimizerDebug.log("1.7.10 skin meta slim=true loc=" + locStr);
+                    }
                 } else if ("default".equals(model)) {
                     SkinModelTracker.setMetaSlim(locStr, false);
                 }

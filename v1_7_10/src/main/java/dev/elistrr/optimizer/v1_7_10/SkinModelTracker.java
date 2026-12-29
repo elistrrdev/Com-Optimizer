@@ -57,11 +57,9 @@ public final class SkinModelTracker {
         return PARSING_LOC.get();
     }
 
-    public static void setMetaSlim(String locStr, boolean slim) {
+    public static boolean setMetaSlim(String locStr, boolean slim) {
         String key = normalize(locStr);
-        if (key != null && !key.isEmpty()) {
-            META_SLIM.put(key, Boolean.valueOf(slim));
-        }
+        return key != null && !key.isEmpty() && META_SLIM.put(key, Boolean.valueOf(slim)) == null;
     }
 
     public static void setImgResult(String locStr, boolean converted64, Boolean detectedSlim) {
