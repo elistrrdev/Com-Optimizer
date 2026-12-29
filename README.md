@@ -39,7 +39,7 @@ You can use Com-Optimizer for free in your own client, launcher, mod or modpack,
 - credit Com-Optimizer with a link to this repo and keep all notices in the jar.
 - do not charge money for it and do not say that you made it.
 
-It needs LaunchWrapper, Forge and other mod loaders are not supported. Add the jar to the classpath and start the game with one of these:
+It needs LaunchWrapper. Forge and other mod loaders are not supported. Add the jar to the classpath and start the game with one of these:
 
 | Minecraft | Launch argument |
 |---|---|
