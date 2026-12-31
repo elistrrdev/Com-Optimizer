@@ -1,5 +1,7 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
+import dev.elistrr.optimizer.CullHolder;
+import dev.elistrr.optimizer.CullState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -9,7 +11,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 @Mixin(targets = "sa", remap = false)
-public abstract class EntityMixin {
+public abstract class EntityMixin implements CullHolder {
+    private CullState optCull;
+
     private static boolean optInit = false;
     private static Field fWorld;
     private static Field fPosX;
@@ -24,6 +28,14 @@ public abstract class EntityMixin {
     private static Method mIsOpaque;
     private static Method mGetLightInt;
     private static Method mGetLightFloat;
+
+    @Override
+    public CullState optCullState() {
+        if (optCull == null) {
+            optCull = new CullState();
+        }
+        return optCull;
+    }
 
     private static void ensureInit() throws Exception {
         if (optInit) {

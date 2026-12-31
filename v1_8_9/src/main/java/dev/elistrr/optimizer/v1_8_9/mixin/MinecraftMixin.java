@@ -3,6 +3,7 @@ package dev.elistrr.optimizer.v1_8_9.mixin;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.DynamicLights;
 import dev.elistrr.optimizer.FastRenderHelper;
+import dev.elistrr.optimizer.FrameStats;
 import dev.elistrr.optimizer.Lagometer;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
@@ -312,6 +313,7 @@ public abstract class MinecraftMixin {
                 optLastFpsMode = mode;
                 OptimizerDebug.log("1.8.9 fpsLimit -> " + mode);
             }
+            FrameStats.record("1.8.9", fWorld.get(this) != null && fScreen.get(this) == null && Display.isActive());
         } catch (Throwable ignored) {
         }
         Lagometer.recordFrame();

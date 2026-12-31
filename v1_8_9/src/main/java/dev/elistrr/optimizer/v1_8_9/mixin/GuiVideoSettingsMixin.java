@@ -299,7 +299,7 @@ public abstract class GuiVideoSettingsMixin {
                 addGridBtn(60, 0, 0, bw, bh, "Smooth FPS: " + onOff(cfg.smoothFps));
                 addGridBtn(61, 1, 0, bw, bh, "Smooth World: " + onOff(cfg.smoothWorld));
                 addGridBtn(62, 0, 1, bw, bh, "Fast Render: " + onOff(cfg.fastRender));
-                addGridBtn(63, 1, 1, bw, bh, "Fast Math: " + onOff(cfg.fastMath));
+                addGridBtn(63, 1, 1, bw, bh, "Entity Culling: " + onOff(cfg.entityCulling));
                 addGridBtn(64, 0, 2, bw, bh, "Chunk Updates: " + cfg.chunkUpdates);
                 addGridBtn(65, 1, 2, bw, bh, "Dynamic Updates: " + onOff(cfg.dynamicUpdates));
                 addGridBtn(66, 0, 3, bw, bh, "Render Regions: " + onOff(cfg.renderRegions));
@@ -693,7 +693,7 @@ public abstract class GuiVideoSettingsMixin {
                 case 60: cfg.smoothFps = !cfg.smoothFps; break;
                 case 61: cfg.smoothWorld = !cfg.smoothWorld; break;
                 case 62: cfg.fastRender = !cfg.fastRender; break;
-                case 63: cfg.fastMath = !cfg.fastMath; break;
+                case 63: cfg.entityCulling = !cfg.entityCulling; break;
                 case 64: cfg.chunkUpdates = cfg.chunkUpdates >= 5 ? 1 : cfg.chunkUpdates + 1; break;
                 case 65: cfg.dynamicUpdates = !cfg.dynamicUpdates; break;
                 case 66: cfg.renderRegions = !cfg.renderRegions; break;

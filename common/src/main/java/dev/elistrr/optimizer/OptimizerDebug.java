@@ -14,8 +14,12 @@ public final class OptimizerDebug {
     private OptimizerDebug() {
     }
 
+    public static boolean isEnabled() {
+        return LOG_PATH != null && !LOG_PATH.isEmpty();
+    }
+
     public static void log(String message) {
-        if (LOG_PATH == null || LOG_PATH.isEmpty()) {
+        if (!isEnabled()) {
             return;
         }
         synchronized (LOCK) {

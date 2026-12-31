@@ -6,11 +6,11 @@
   "mixins": [],
   "client": [
     "MinecraftMixin",
-    "MathHelperMixin",
     "RenderGlobalMixin",
     "EntityRendererMixin",
     "TileEntityRendererDispatcherMixin",
     "RenderManagerMixin",
+    "TileEntityMixin",
     "RenderMixin",
     "TextureMapMixin",
     "GuiIngameMixin",

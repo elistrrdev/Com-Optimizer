@@ -9,7 +9,7 @@ import java.util.Properties;
 
 public final class OptimizerConfig {
     private static final String FILE_NAME = "com-optimizer.properties";
-    private static OptimizerConfig instance;
+    private static final OptimizerConfig INSTANCE = new OptimizerConfig();
 
     public float smoothLightingLevel = 0.0f;
     public int dynamicLights = 0;
@@ -52,7 +52,7 @@ public final class OptimizerConfig {
     public boolean smoothFps = true;
     public boolean smoothWorld = true;
     public boolean fastRender = false;
-    public boolean fastMath = true;
+    public boolean entityCulling = true;
     public int chunkUpdates = 1;
     public boolean dynamicUpdates = true;
     public boolean renderRegions = true;
@@ -109,11 +109,8 @@ public final class OptimizerConfig {
     private OptimizerConfig() {
     }
 
-    public static synchronized OptimizerConfig get() {
-        if (instance == null) {
-            instance = new OptimizerConfig();
-        }
-        return instance;
+    public static OptimizerConfig get() {
+        return INSTANCE;
     }
 
     public void initOnce(File gameDir) {
@@ -182,7 +179,7 @@ public final class OptimizerConfig {
             smoothFps = getBool(p, "smoothFps", smoothFps);
             smoothWorld = getBool(p, "smoothWorld", smoothWorld);
             fastRender = getBool(p, "fastRender", fastRender);
-            fastMath = getBool(p, "fastMath", fastMath);
+            entityCulling = getBool(p, "entityCulling", entityCulling);
             chunkUpdates = Math.max(1, Math.min(5, getInt(p, "chunkUpdates", chunkUpdates)));
             dynamicUpdates = getBool(p, "dynamicUpdates", dynamicUpdates);
             renderRegions = getBool(p, "renderRegions", renderRegions);
@@ -292,7 +289,7 @@ public final class OptimizerConfig {
         p.setProperty("smoothFps", String.valueOf(smoothFps));
         p.setProperty("smoothWorld", String.valueOf(smoothWorld));
         p.setProperty("fastRender", String.valueOf(fastRender));
-        p.setProperty("fastMath", String.valueOf(fastMath));
+        p.setProperty("entityCulling", String.valueOf(entityCulling));
         p.setProperty("chunkUpdates", String.valueOf(chunkUpdates));
         p.setProperty("dynamicUpdates", String.valueOf(dynamicUpdates));
         p.setProperty("renderRegions", String.valueOf(renderRegions));
@@ -430,7 +427,7 @@ public final class OptimizerConfig {
         smoothFps = fresh.smoothFps;
         smoothWorld = fresh.smoothWorld;
         fastRender = fresh.fastRender;
-        fastMath = fresh.fastMath;
+        entityCulling = fresh.entityCulling;
         chunkUpdates = fresh.chunkUpdates;
         dynamicUpdates = fresh.dynamicUpdates;
         renderRegions = fresh.renderRegions;

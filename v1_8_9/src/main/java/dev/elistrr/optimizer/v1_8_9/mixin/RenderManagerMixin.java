@@ -1,6 +1,7 @@
 package dev.elistrr.optimizer.v1_8_9.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.v1_8_9.WorldCulling;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -54,6 +55,13 @@ public abstract class RenderManagerMixin {
                 cir.setReturnValue(Boolean.FALSE);
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Inject(method = "a(Lpk;FZ)Z", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optCullHiddenEntity(@Coerce Object entity, float partialTicks, boolean hideDebug, CallbackInfoReturnable<Boolean> cir) {
+        if (entity != null && WorldCulling.hideEntity(this, entity, partialTicks)) {
+            cir.setReturnValue(Boolean.FALSE);
         }
     }
 }

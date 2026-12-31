@@ -1,6 +1,7 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.v1_7_10.WorldCulling;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -43,7 +44,7 @@ public abstract class TileEntityRendererDispatcherMixin {
             double z = fZ.getDouble(this);
             double maxDist = ComModBridge.tileEntityDistance();
             double distSq = ((Double) mDistSq.invoke(te, Double.valueOf(x), Double.valueOf(y), Double.valueOf(z))).doubleValue();
-            if (distSq > maxDist * maxDist) {
+            if (distSq > maxDist * maxDist || WorldCulling.hideTile(this, te)) {
                 ci.cancel();
             }
         } catch (Throwable ignored) {

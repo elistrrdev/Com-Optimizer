@@ -1,6 +1,7 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
+import dev.elistrr.optimizer.v1_7_10.WorldCulling;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -60,6 +61,8 @@ public abstract class RenderManagerMixin {
             double dy = fEntY.getDouble(entity) - fCamY.getDouble(this);
             double dz = fEntZ.getDouble(entity) - fCamZ.getDouble(this);
             if (dx * dx + dy * dy + dz * dz > cachedMaxDistSq) {
+                cir.setReturnValue(Boolean.FALSE);
+            } else if (WorldCulling.hideEntity(this, entity, partialTicks)) {
                 cir.setReturnValue(Boolean.FALSE);
             }
         } catch (Throwable ignored) {
