@@ -19,6 +19,10 @@
   <a href="https://github.com/elistrrdev/Com-Optimizer/releases/latest"><b>Download</b></a> · <a href="https://github.com/elistrrdev/Com-Optimizer/releases">All versions</a> · <a href="https://discord.gg/8wnFXB8RpC">Discord</a>
 </p>
 
+<p align="center">
+  <b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b>
+</p>
+
 ## What's inside
 
 - **Performance** - Fast Render, Fast Math, HUD Caching, Lazy Chunk Loading, chunk updates and FPS limits for menus and unfocused windows.
@@ -35,7 +39,7 @@ With [Com Client](https://github.com/elistrrdev/Com) there is nothing to do, it 
 
 You can use Com-Optimizer for free in your own client, launcher, mod or modpack, if you:
 
-- use the latest jar from the [releases](https://github.com/elistrrdev/Com-Optimizer/releases) and do not change it. The source code and own builds are not allowed.
+- use a jar from the [releases](https://github.com/elistrrdev/Com-Optimizer/releases) and do not change it. The latest one is recommended. The source code and own builds are not allowed.
 - credit Com-Optimizer with a link to this repo and keep all notices in the jar.
 - do not charge money for it and do not say that you made it.
 

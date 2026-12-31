@@ -2,7 +2,7 @@ Com-Optimizer END USER LICENSE AGREEMENT AND TERMS OF USE
 
 Copyright (c) 2026 elistrrdev. All rights reserved.
 
-Last updated: December 29, 2026
+Last updated: December 31, 2026
 
 PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING, INTEGRATING, LOADING OR OTHERWISE USING Com-Optimizer. BY COPYING, LOADING, STARTING, INTEGRATING OR OTHERWISE USING Com-Optimizer, YOU AGREE TO BE BOUND BY THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT USE Com-Optimizer AND DELETE ALL COPIES IN YOUR POSSESSION.
 
@@ -46,8 +46,8 @@ PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING, INTEGRATING, LOADING OR 
 
 4.1 Personal Use. Subject to your continuous compliance with this Agreement, the Developer grants you a personal, limited, non-exclusive, non-transferable and revocable license to download, load and use Official Releases of Com-Optimizer in object code form on each computer that you own or lawfully control, free of charge.
 
-4.2 Client, Launcher and Mod Integration. Subject to your continuous compliance with this Agreement, the Developer also grants you a limited, non-exclusive, royalty-free, non-transferable and revocable license to load, use, reference or include the unmodified latest Official Release jar of Com-Optimizer inside your own Minecraft client, launcher, mod or modpack, provided that:
-(a) you use only the unmodified Official Release jar published at https://github.com/elistrrdev/Com-Optimizer/releases (or fetch it directly from that official releases page);
+4.2 Client, Launcher and Mod Integration. Subject to your continuous compliance with this Agreement, the Developer also grants you a limited, non-exclusive, royalty-free, non-transferable and revocable license to load, use, reference or include any unmodified Official Release jar of Com-Optimizer inside your own Minecraft client, launcher, mod or modpack, provided that:
+(a) you use only unmodified Official Release jars published at https://github.com/elistrrdev/Com-Optimizer/releases (or fetch them directly from that official releases page). The latest Official Release is recommended, but not required;
 (b) you do not modify, patch, recompile, repackage, rename internally, decompile or alter the jar or any of its contents in any way;
 (c) you keep all copyright notices, version information and attributions to Com-Optimizer and the Developer intact and clearly credit Com-Optimizer with a link to https://github.com/elistrrdev/Com-Optimizer;
 (d) you do not charge money for Com-Optimizer itself, or claim that Com-Optimizer was created by you or endorsed by the Developer; and
@@ -79,7 +79,7 @@ Except as expressly allowed by Section 4 or by mandatory law that cannot be excl
 
 6. MINECRAFT AND OTHER THIRD-PARTY SERVICES
 
-6.1 Com-Optimizer is an independent project. Com-Optimizer and the Developer are not affiliated with, endorsed by, sponsored by or connected to Mojang Studios or Microsoft Corporation in any way. "Minecraft" is a trademark of Mojang Studios and Microsoft Corporation.
+6.1 Com-Optimizer is an independent project. Com-Optimizer and the Developer are not affiliated with, endorsed by, sponsored by or connected to Mojang Studios or Microsoft Corporation in any way. "Minecraft" is a trademark of Mojang Studios and Microsoft Corporation. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 6.2 Com-Optimizer does not include Minecraft game files. Com-Optimizer does not support Forge or other third-party mod loaders and is built strictly for LaunchWrapper. OptiFine is not bundled with Com-Optimizer and remains the property of its respective author.
 
