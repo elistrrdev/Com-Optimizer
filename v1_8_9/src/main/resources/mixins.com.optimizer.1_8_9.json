@@ -39,7 +39,10 @@
     "RenderChunkMixin",
     "BlockRendererDispatcherMixin",
     "RenderItemMixin",
-    "ResourceManagerMixin"
+    "ResourceManagerMixin",
+    "ModelRendererMixin",
+    "TexturedQuadMixin",
+    "ChunkRenderDispatcherMixin"
   ],
   "server": []
 }

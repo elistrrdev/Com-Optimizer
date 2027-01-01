@@ -2,8 +2,10 @@ package dev.elistrr.optimizer.v1_7_10.mixin;
 
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.DynamicLights;
+import dev.elistrr.optimizer.EntityCulling;
 import dev.elistrr.optimizer.FastRenderHelper;
 import dev.elistrr.optimizer.FrameStats;
+import dev.elistrr.optimizer.HudCacheState;
 import dev.elistrr.optimizer.Lagometer;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
@@ -16,6 +18,7 @@ import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -252,6 +255,20 @@ public abstract class MinecraftMixin {
     @Inject(method = "p()V", at = @At("RETURN"), remap = false)
     private void optEndTick(CallbackInfo ci) {
         FrameProfiler.endTick();
+    }
+
+    @Redirect(
+        method = {"a(Lbjf;Ljava/lang/String;)V", "a(Ljava/lang/String;Ljava/lang/String;Lahj;)V"},
+        at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V"),
+        remap = false
+    )
+    private void optNoForcedCleanup() {
+    }
+
+    @Inject(method = "a(Lbjf;Ljava/lang/String;)V", at = @At("RETURN"), remap = false)
+    private void optForgetOldWorld(CallbackInfo ci) {
+        EntityCulling.forgetWorld();
+        HudCacheState.invalidate();
     }
 
     private void checkLazyChunkReload() {

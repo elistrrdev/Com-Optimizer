@@ -125,6 +125,10 @@ public final class EntityCulling {
         s.blocked = 0;
     }
 
+    public static void forgetWorld() {
+        cacheWorld = null;
+    }
+
     private static boolean isNear(
         double camX, double camY, double camZ,
         double minX, double minY, double minZ,

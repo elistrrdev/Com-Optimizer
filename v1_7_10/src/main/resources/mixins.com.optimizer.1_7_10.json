@@ -41,7 +41,9 @@
     "RenderBlocksMixin",
     "ItemStackMixin",
     "EntityPlayerMixin",
-    "ResourceManagerMixin"
+    "ResourceManagerMixin",
+    "ModelRendererMixin",
+    "TexturedQuadMixin"
   ],
   "server": []
 }
