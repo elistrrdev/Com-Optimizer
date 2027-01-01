@@ -43,7 +43,8 @@
     "EntityPlayerMixin",
     "ResourceManagerMixin",
     "ModelRendererMixin",
-    "TexturedQuadMixin"
+    "TexturedQuadMixin",
+    "ChunkCacheMixin"
   ],
   "server": []
 }

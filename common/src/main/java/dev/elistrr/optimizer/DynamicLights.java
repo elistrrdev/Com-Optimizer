@@ -1,12 +1,16 @@
 package dev.elistrr.optimizer;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+
 public final class DynamicLights {
-    private static final int MAX_SOURCES = 32;
-    private static final double[] SRC_X = new double[MAX_SOURCES];
-    private static final double[] SRC_Y = new double[MAX_SOURCES];
-    private static final double[] SRC_Z = new double[MAX_SOURCES];
-    private static final int[] SRC_LVL = new int[MAX_SOURCES];
-    private static volatile int srcCount = 0;
+    private static final int SECTIONS_HIGH = 16;
+    private static final LinkedHashSet<Section> CHANGED = new LinkedHashSet<Section>();
+    private static volatile Light light;
     private static long lastUpdateMs = 0L;
 
     private DynamicLights() {
@@ -14,9 +18,7 @@ public final class DynamicLights {
 
     public static boolean shouldUpdate(int mode) {
         if (mode <= 0) {
-            if (srcCount != 0) {
-                srcCount = 0;
-            }
+            move(0, 0, 0, 0);
             return false;
         }
         long now = System.currentTimeMillis();
@@ -28,19 +30,60 @@ public final class DynamicLights {
         return true;
     }
 
-    public static void clear() {
-        srcCount = 0;
+    public static void forgetWorld() {
+        light = null;
+        CHANGED.clear();
     }
 
-    public static void setSources(double[] xs, double[] ys, double[] zs, int[] lvls, int count) {
-        int n = Math.min(count, MAX_SOURCES);
-        for (int i = 0; i < n; i++) {
-            SRC_X[i] = xs[i];
-            SRC_Y[i] = ys[i];
-            SRC_Z[i] = zs[i];
-            SRC_LVL[i] = lvls[i];
+    public static void move(double x, double y, double z, int level) {
+        Light old = light;
+        if (old == null && level <= 0) {
+            return;
         }
-        srcCount = n;
+        Light next = level <= 0 ? null : new Light((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z), level);
+        if (old != null && old.same(next)) {
+            return;
+        }
+        light = next;
+        List<Section> touched = new ArrayList<Section>();
+        addTouched(next, touched);
+        addTouched(old, touched);
+        CHANGED.addAll(touched);
+    }
+
+    public static int[] nextChanged() {
+        Iterator<Section> it = CHANGED.iterator();
+        if (!it.hasNext()) {
+            return null;
+        }
+        Section s = it.next();
+        it.remove();
+        return new int[]{(s.x << 4) + 8, (s.y << 4) + 8, (s.z << 4) + 8};
+    }
+
+    private static void addTouched(final Light from, List<Section> out) {
+        if (from == null) {
+            return;
+        }
+        int reach = from.level + 1;
+        List<Section> found = new ArrayList<Section>();
+        for (int x = (from.x - reach) >> 4; x <= (from.x + reach) >> 4; x++) {
+            for (int z = (from.z - reach) >> 4; z <= (from.z + reach) >> 4; z++) {
+                for (int y = Math.max(0, (from.y - reach) >> 4); y <= Math.min(SECTIONS_HIGH - 1, (from.y + reach) >> 4); y++) {
+                    Section s = new Section(x, y, z);
+                    if (s.distanceSq(from) < reach * reach) {
+                        found.add(s);
+                    }
+                }
+            }
+        }
+        Collections.sort(found, new Comparator<Section>() {
+            @Override
+            public int compare(Section a, Section b) {
+                return Integer.compare(a.distanceSq(from), b.distanceSq(from));
+            }
+        });
+        out.addAll(found);
     }
 
     public static int itemLightLevel(String unlocalizedOrName) {
@@ -87,48 +130,77 @@ public final class DynamicLights {
         return 0;
     }
 
-    public static int getBlockLightAt(int bx, int by, int bz) {
-        int count = srcCount;
-        if (count == 0) {
+    public static int levelAt(int x, int y, int z) {
+        Light from = light;
+        if (from == null) {
             return 0;
         }
-        double cx = bx + 0.5;
-        double cy = by + 0.5;
-        double cz = bz + 0.5;
-        int best = 0;
-        for (int i = 0; i < count; i++) {
-            int lvl = SRC_LVL[i];
-            if (lvl <= best) {
-                continue;
-            }
-            double dx = cx - SRC_X[i];
-            double dy = cy - SRC_Y[i];
-            double dz = cz - SRC_Z[i];
-            double distSq = dx * dx + dy * dy + dz * dz;
-            double maxDist = lvl - best;
-            if (distSq >= maxDist * maxDist) {
-                continue;
-            }
-            int eff = lvl - (int) Math.sqrt(distSq);
-            if (eff > best) {
-                best = eff;
-            }
+        int dx = x - from.x;
+        int dy = y - from.y;
+        int dz = z - from.z;
+        int distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq >= from.level * from.level) {
+            return 0;
         }
-        return best;
+        return from.level - (int) Math.sqrt(distSq);
     }
 
-    public static int boostPackedLight(int packed, int bx, int by, int bz) {
-        if (srcCount == 0) {
-            return packed;
+    public static boolean brighter(int packed, int level) {
+        return level > ((packed >> 4) & 15);
+    }
+
+    public static int withLevel(int packed, int level) {
+        return (packed & ~0xF0) | (level << 4);
+    }
+
+    private static final class Light {
+        final int x;
+        final int y;
+        final int z;
+        final int level;
+
+        Light(int x, int y, int z, int level) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.level = level;
         }
-        int dyn = getBlockLightAt(bx, by, bz);
-        if (dyn <= 0) {
-            return packed;
+
+        boolean same(Light other) {
+            return other != null && other.x == x && other.y == y && other.z == z && other.level == level;
         }
-        int curBlock = (packed >> 4) & 15;
-        if (dyn > curBlock) {
-            return (packed & ~0xF0) | (dyn << 4);
+    }
+
+    private static final class Section {
+        final int x;
+        final int y;
+        final int z;
+
+        Section(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
         }
-        return packed;
+
+        int distanceSq(Light from) {
+            int dx = outside(from.x, x << 4);
+            int dy = outside(from.y, y << 4);
+            int dz = outside(from.z, z << 4);
+            return dx * dx + dy * dy + dz * dz;
+        }
+
+        private static int outside(int pos, int min) {
+            return Math.max(0, Math.max(min - pos, pos - min - 15));
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Section && ((Section) o).x == x && ((Section) o).y == y && ((Section) o).z == z;
+        }
+
+        @Override
+        public int hashCode() {
+            return (x * 31 + z) * 31 + y;
+        }
     }
 }

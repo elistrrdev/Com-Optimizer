@@ -1,7 +1,7 @@
 package dev.elistrr.optimizer.v1_7_10.mixin;
 
-import dev.elistrr.optimizer.DynamicLights;
 import dev.elistrr.optimizer.OptimizerConfig;
+import dev.elistrr.optimizer.v1_7_10.BlockLight;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,7 +39,7 @@ public abstract class WorldMixin {
             return;
         }
         int orig = cir.getReturnValueI();
-        int boosted = DynamicLights.boostPackedLight(orig, x, y, z);
+        int boosted = BlockLight.boost(this, x, y, z, orig);
         if (boosted != orig) {
             cir.setReturnValue(Integer.valueOf(boosted));
         }

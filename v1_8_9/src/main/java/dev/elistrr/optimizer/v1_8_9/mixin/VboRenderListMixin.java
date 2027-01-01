@@ -1,5 +1,6 @@
 package dev.elistrr.optimizer.v1_8_9.mixin;
 
+import dev.elistrr.optimizer.ChunkRegions;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.OptimizerDebug;
 import org.lwjgl.BufferUtils;
@@ -16,7 +17,7 @@ import java.nio.FloatBuffer;
 import java.util.List;
 
 @Mixin(targets = "bfy", remap = false)
-public abstract class VboRenderListMixin {
+public abstract class VboRenderListMixin implements ChunkRegions.Pointers {
     private static boolean optInit = false;
     private static boolean optFailed = false;
     private static Field fInitialized;
@@ -36,11 +37,16 @@ public abstract class VboRenderListMixin {
     private static Method mBindBuffer;
     private static Method mResetColor;
 
-    private static final double OPT_SCALE = 1.00002;
+    private static final double OPT_SCALE = ChunkRegions.OVERLAP;
     private static final double OPT_SHIFT = 8.0 * (OPT_SCALE - 1.0);
     private static final FloatBuffer OPT_BASE = BufferUtils.createFloatBuffer(16);
     private static final FloatBuffer OPT_CHUNK = BufferUtils.createFloatBuffer(16);
     private static final double[] OPT_M = new double[16];
+
+    @Override
+    public void set() throws Throwable {
+        mSetupPointers.invoke(this);
+    }
 
     private static void ensureInit(Object self) throws Exception {
         if (optInit) {
@@ -78,12 +84,12 @@ public abstract class VboRenderListMixin {
         mBindBuffer = bqs.getMethod("g", int.class, int.class);
         mResetColor = bfl.getMethod("G");
         optInit = true;
-        OptimizerDebug.log("1.8.9 Render Regions active (VboRenderList batched)");
+        OptimizerDebug.log("1.8.9 Render Regions ready");
     }
 
     @Inject(method = "a(Ladf;)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void optRenderRegions(@Coerce Object layer, CallbackInfo ci) {
-        if (optFailed || !ComModBridge.renderRegions()) {
+        if (!ChunkRegions.active() && (optFailed || !ComModBridge.renderRegions())) {
             return;
         }
         try {
@@ -103,6 +109,18 @@ public abstract class VboRenderListMixin {
             double vx = fViewX.getDouble(this);
             double vy = fViewY.getDouble(this);
             double vz = fViewZ.getDouble(this);
+
+            if (ChunkRegions.active()) {
+                try {
+                    ChunkRegions.draw(chunks, ordinal, vx, vy, vz, this);
+                } catch (Throwable ex) {
+                    ChunkRegions.fail(ex);
+                }
+                mResetColor.invoke(null);
+                chunks.clear();
+                ci.cancel();
+                return;
+            }
 
             OPT_BASE.clear();
             GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, OPT_BASE);

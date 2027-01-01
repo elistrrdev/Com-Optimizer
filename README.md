@@ -25,7 +25,7 @@
 
 ## What's inside
 
-- **Performance** - Entity Culling (nothing behind walls is drawn), faster text, more threads for loading chunks (`1.8.9`), Fast Render, HUD Caching, Lazy Chunk Loading, chunk updates and FPS limits for menus and unfocused windows.
+- **Performance** - Entity Culling (nothing behind walls is drawn), faster text, chunks drawn in groups and loaded with more threads (`1.8.9`), Fast Render, HUD Caching, Lazy Chunk Loading, chunk updates and FPS limits for menus and unfocused windows.
 - **Video settings** - fog, clouds, sky, trees, animations, particles, mipmaps, anisotropic filtering, Dynamic Lights and more.
 - **Resource packs** - Connected Textures, Custom Sky, Custom Colors, Custom Items, Custom GUIs, Random Entities, Emissive Textures, Natural Textures, Better Grass and Better Snow.
 

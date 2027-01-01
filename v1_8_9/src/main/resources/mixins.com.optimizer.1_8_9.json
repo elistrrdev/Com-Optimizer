@@ -42,7 +42,9 @@
     "ResourceManagerMixin",
     "ModelRendererMixin",
     "TexturedQuadMixin",
-    "ChunkRenderDispatcherMixin"
+    "ChunkRenderDispatcherMixin",
+    "ChunkCacheMixin",
+    "VertexBufferMixin"
   ],
   "server": []
 }

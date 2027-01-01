@@ -1,5 +1,6 @@
 package dev.elistrr.optimizer.v1_8_9.mixin;
 
+import dev.elistrr.optimizer.ChunkRegions;
 import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.DynamicLights;
 import dev.elistrr.optimizer.EntityCulling;
@@ -11,6 +12,7 @@ import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
 import dev.elistrr.optimizer.PackResourceReader;
 import dev.elistrr.optimizer.WinMouseState;
+import dev.elistrr.optimizer.v1_8_9.BlockLight;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -44,6 +46,7 @@ public abstract class MinecraftMixin {
     private static Field fMaxFps;
     private static Field fRenderGlobal;
     private static Method mLoadRenderers;
+    private static Method mMarkRange;
     private static Field fPerspectiveKey;
     private static Field fSneakKey;
     private static Field fThirdPerson;
@@ -60,10 +63,6 @@ public abstract class MinecraftMixin {
     private static Field fEntX;
     private static Field fEntY;
     private static Field fEntZ;
-    private static final double[] dlX = new double[32];
-    private static final double[] dlY = new double[32];
-    private static final double[] dlZ = new double[32];
-    private static final int[] dlLvl = new int[32];
 
     private static void ensureFields() throws Exception {
         if (optFieldsInit) {
@@ -84,6 +83,7 @@ public abstract class MinecraftMixin {
         fMaxFps = gsCls.getField("g");
         fRenderGlobal = mcCls.getField("g");
         mLoadRenderers = Class.forName("bfr").getMethod("a");
+        mMarkRange = Class.forName("bfr").getMethod("a", int.class, int.class, int.class, int.class, int.class, int.class);
         fPerspectiveKey = gsCls.getField("ao");
         fSneakKey = gsCls.getField("ad");
         fThirdPerson = gsCls.getField("aB");
@@ -178,6 +178,9 @@ public abstract class MinecraftMixin {
             }
             optLastTickMs = now;
 
+            if (ChunkRegions.switchTo(ComModBridge.renderRegions())) {
+                mLoadRenderers.invoke(fRenderGlobal.get(this));
+            }
             if (fWorld.get(this) == null || fScreen.get(this) != null) {
                 optPerspectiveWasDown = false;
                 if (fWorld.get(this) != null) {
@@ -188,7 +191,6 @@ public abstract class MinecraftMixin {
             checkLazyChunkReload();
             if (DynamicLights.shouldUpdate(OptimizerConfig.get().dynamicLights)) {
                 Object player = fPlayer.get(this);
-                int count = 0;
                 if (player != null) {
                     int lvl = 0;
                     Object held = mGetHeldItem.invoke(player);
@@ -198,16 +200,10 @@ public abstract class MinecraftMixin {
                     if (((Boolean) mIsBurning.invoke(player)).booleanValue() && lvl < 15) {
                         lvl = 15;
                     }
-                    if (lvl > 0) {
-                        dlX[count] = fEntX.getDouble(player);
-                        dlY[count] = fEntY.getDouble(player) + 1.0;
-                        dlZ[count] = fEntZ.getDouble(player);
-                        dlLvl[count] = lvl;
-                        count++;
-                    }
+                    DynamicLights.move(fEntX.getDouble(player), fEntY.getDouble(player) + 1.0, fEntZ.getDouble(player), lvl);
                 }
-                DynamicLights.setSources(dlX, dlY, dlZ, dlLvl, count);
             }
+            optRebuildLit();
             Object gs = fGs.get(this);
             Object kb = fPerspectiveKey.get(gs);
             int code = ((Integer) mKeyCode.invoke(kb)).intValue();
@@ -256,7 +252,24 @@ public abstract class MinecraftMixin {
     @Inject(method = "a(Lbdb;Ljava/lang/String;)V", at = @At("RETURN"), remap = false)
     private void optForgetOldWorld(CallbackInfo ci) {
         EntityCulling.forgetWorld();
+        DynamicLights.forgetWorld();
         HudCacheState.invalidate();
+    }
+
+    private void optRebuildLit() throws Exception {
+        int[] at = DynamicLights.nextChanged();
+        if (at == null) {
+            return;
+        }
+        Object rg = fRenderGlobal.get(this);
+        BlockLight.marking = true;
+        try {
+            for (; at != null; at = DynamicLights.nextChanged()) {
+                mMarkRange.invoke(rg, at[0], at[1], at[2], at[0], at[1], at[2]);
+            }
+        } finally {
+            BlockLight.marking = false;
+        }
     }
 
     private void checkLazyChunkReload() {

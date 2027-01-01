@@ -4,14 +4,17 @@ import dev.elistrr.optimizer.ComModBridge;
 import dev.elistrr.optimizer.CustomSkyManager;
 import dev.elistrr.optimizer.OptimizerConfig;
 import dev.elistrr.optimizer.OptimizerDebug;
+import dev.elistrr.optimizer.v1_8_9.LitChunk;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -210,6 +213,13 @@ public abstract class RenderGlobalMixin {
             return Double.MAX_VALUE;
         }
         return orig;
+    }
+
+    @Inject(method = "a(Lcj;Lbht;)Z", at = @At("HEAD"), cancellable = true, remap = false)
+    private void optLightInBackground(@Coerce Object pos, @Coerce Object chunk, CallbackInfoReturnable<Boolean> cir) {
+        if (((LitChunk) chunk).optOnlyLight()) {
+            cir.setReturnValue(Boolean.FALSE);
+        }
     }
 
     @ModifyVariable(method = "a(J)V", at = @At("HEAD"), argsOnly = true, remap = false)
